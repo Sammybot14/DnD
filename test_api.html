@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI D&D - API Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        .test-section {
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+        }
+        button {
+            background: #ffd700;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px;
+        }
+        button:hover {
+            background: #ffed4e;
+        }
+        .result {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .status {
+            padding: 5px 10px;
+            border-radius: 3px;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        .status.success { background: #4caf50; color: white; }
+        .status.error { background: #f44336; color: white; }
+        .status.warning { background: #ff9800; color: white; }
+    </style>
+</head>
+<body>
+    <h1>🎲 AI D&D Story Server Test</h1>
+    
+    <div class="test-section">
+        <h2>Server Health Check</h2>
+        <button onclick="testHealth()">Check Server Status</button>
+        <div id="health-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Story Generation</h2>
+        <input type="text" id="test-action" placeholder="Enter action (e.g., 'I draw my sword')" style="width: 400px; padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid #555; color: white; border-radius: 5px;">
+        <br><br>
+        <button onclick="testStory()">Generate Story</button>
+        <div id="story-result" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test Scenario Start</h2>
+        <select id="scenario-select" style="padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid #555; color: white; border-radius: 5px;">
+            <option value="dragon-quest">Dragon's Awakening</option>
+            <option value="dark-dungeon">Curse of the Lost Kingdom</option>
+            <option value="rogue-path">Thieves' Guild</option>
+            <option value="mystic-journey">Arcane Awakening</option>
+            <option value="survival">Wilderness Survival</option>
+        </select>
+        <br><br>
+        <button onclick="testScenario()">Start Scenario</button>
+        <div id="scenario-result" class="result"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        
+        async function testHealth() {
+            const resultDiv = document.getElementById('health-result');
+            resultDiv.innerHTML = '<p>Testing...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/health`);
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <span class="status success">✓ Server Online</span>
+                    <p><strong>Status:</strong> ${data.status}</p>
+                    <p><strong>AI Enabled:</strong> ${data.ai_enabled ? 
+                        '<span class="status success">Yes - Full AI Mode</span>' : 
+                        '<span class="status warning">No - Using Enhanced Fallback</span>'}</p>
+                    <p style="color: #888; font-size: 0.9em;">
+                        ${!data.ai_enabled ? 'Set ANTHROPIC_API_KEY environment variable for full AI capabilities' : 'Claude API integration active'}
+                    </p>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <span class="status error">✗ Server Offline</span>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p>Make sure the server is running: <code>python3 server.py</code></p>
+                `;
+            }
+        }
+        
+        async function testStory() {
+            const action = document.getElementById('test-action').value || 'I look around carefully';
+            const resultDiv = document.getElementById('story-result');
+            resultDiv.innerHTML = '<p>✨ Generating story...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/generate-story`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        session_id: 'test_session',
+                        action: action,
+                        player_name: 'TestHero',
+                        scenario: 'dragon-quest',
+                        game_context: {
+                            level: 1,
+                            hp: 100,
+                            max_hp: 100,
+                            in_combat: false
+                        }
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <span class="status success">✓ Story Generated</span>
+                        <p><strong>Your Action:</strong> ${action}</p>
+                        <hr>
+                        <p><strong>DM Response:</strong></p>
+                        <p style="line-height: 1.8; color: #ddd;">${data.story.replace(/\n/g, '<br>')}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <span class="status error">✗ Generation Failed</span>
+                        <p><strong>Error:</strong> ${data.error}</p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <span class="status error">✗ Request Failed</span>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                `;
+            }
+        }
+        
+        async function testScenario() {
+            const scenario = document.getElementById('scenario-select').value;
+            const resultDiv = document.getElementById('scenario-result');
+            resultDiv.innerHTML = '<p>✨ Creating adventure...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/start-scenario`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        session_id: 'test_scenario',
+                        scenario: scenario,
+                        player_name: 'Adventurer'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <span class="status success">✓ Scenario Created</span>
+                        <hr>
+                        <p style="line-height: 1.8; color: #ddd;">${data.story.replace(/\n/g, '<br>')}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <span class="status error">✗ Creation Failed</span>
+                        <p><strong>Error:</strong> ${data.error}</p>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <span class="status error">✗ Request Failed</span>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                `;
+            }
+        }
+        
+        // Auto-test on load
+        window.onload = () => testHealth();
+    </script>
+</body>
+</html>

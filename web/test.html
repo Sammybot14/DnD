@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Race/Class Loading</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a2e; color: #fff; }
+        .debug { background: #16213e; padding: 15px; margin: 10px 0; border-radius: 8px; }
+        .success { color: #4ecca3; }
+        .error { color: #e94560; }
+        .race-card, .class-card { 
+            background: #0f3460; 
+            padding: 10px; 
+            margin: 5px; 
+            border-radius: 5px;
+            display: inline-block;
+            min-width: 200px;
+        }
+        .container { display: flex; gap: 20px; }
+        .section { flex: 1; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Race & Class Test</h1>
+    <div class="debug" id="debug"></div>
+    
+    <div class="container">
+        <div class="section">
+            <h2>Races</h2>
+            <div id="race-selection"></div>
+        </div>
+        <div class="section">
+            <h2>Classes</h2>
+            <div id="class-selection"></div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+    <script>
+        const debugDiv = document.getElementById('debug');
+        
+        function log(message, isError = false) {
+            const p = document.createElement('p');
+            p.className = isError ? 'error' : 'success';
+            p.textContent = message;
+            debugDiv.appendChild(p);
+        }
+        
+        log('Testing...');
+        
+        // Check if RACES exists
+        if (typeof RACES !== 'undefined') {
+            log(`✅ RACES object found with ${Object.keys(RACES).length} races`);
+            log(`First 5 races: ${Object.keys(RACES).slice(0, 5).join(', ')}`);
+        } else {
+            log('❌ RACES object not found!', true);
+        }
+        
+        // Check if CLASSES exists
+        if (typeof CLASSES !== 'undefined') {
+            log(`✅ CLASSES object found with ${Object.keys(CLASSES).length} classes`);
+            log(`First 5 classes: ${Object.keys(CLASSES).slice(0, 5).join(', ')}`);
+        } else {
+            log('❌ CLASSES object not found!', true);
+        }
+        
+        // Check if initializeCharacterCreation exists
+        if (typeof initializeCharacterCreation === 'function') {
+            log('✅ initializeCharacterCreation function found');
+            
+            // Call it
+            log('Calling initializeCharacterCreation()...');
+            initializeCharacterCreation();
+            
+            // Check if cards were added
+            const raceCards = document.querySelectorAll('.race-card');
+            const classCards = document.querySelectorAll('.class-card');
+            log(`✅ Created ${raceCards.length} race cards and ${classCards.length} class cards`);
+        } else {
+            log('❌ initializeCharacterCreation function not found!', true);
+        }
+    </script>
+</body>
+</html>

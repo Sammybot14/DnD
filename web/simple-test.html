@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Test</title>
+    <style>
+        body { background: #1a1a2e; color: white; font-family: Arial; padding: 20px; }
+        .card { background: #0f3460; padding: 15px; margin: 10px; border-radius: 8px; }
+        h2 { color: #4ecca3; }
+    </style>
+</head>
+<body>
+    <h1>Race & Class Test</h1>
+    <div id="output"></div>
+    
+    <h2>Races:</h2>
+    <div id="races"></div>
+    
+    <h2>Classes:</h2>
+    <div id="classes"></div>
+
+    <script>
+        const output = document.getElementById('output');
+        const racesDiv = document.getElementById('races');
+        const classesDiv = document.getElementById('classes');
+        
+        // Test data inline
+        const TEST_RACES = {
+            human: { name: 'Human', description: 'Versatile and ambitious' },
+            elf: { name: 'Elf', description: 'Graceful and magical' }
+        };
+        
+        const TEST_CLASSES = {
+            fighter: { name: 'Fighter', description: 'Master of combat' },
+            wizard: { name: 'Wizard', description: 'Wielder of magic' }
+        };
+        
+        output.innerHTML = '<p>✅ Script is running!</p>';
+        
+        // Populate test races
+        Object.entries(TEST_RACES).forEach(([key, race]) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h3>${race.name}</h3><p>${race.description}</p>`;
+            racesDiv.appendChild(card);
+        });
+        
+        // Populate test classes
+        Object.entries(TEST_CLASSES).forEach(([key, cls]) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h3>${cls.name}</h3><p>${cls.description}</p>`;
+            classesDiv.appendChild(card);
+        });
+        
+        output.innerHTML += '<p>✅ Test cards created!</p>';
+    </script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Epic Adventures - AI-Powered D&D</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Game Title -->
+        <header class="game-header">
+            <h1>🎭 EPIC ADVENTURES 🎭</h1>
+            <p class="subtitle">AI-Powered Interactive Storytelling</p>
+        </header>
+
+        <!-- Main Selection Screen -->
+        <div id="main-selection" class="screen active">
+            <div class="content-box">
+                <h2>🌟 Create Your Character & Choose Your Adventure</h2>
+                <div class="story-text">
+                    <p>Welcome to a world of infinite possibilities...</p>
+                    <p>Create your character, then choose your epic adventure!</p>
+                </div>
+                
+                <div class="input-group">
+                    <label for="character-name-input">What is your name, adventurer?</label>
+                    <input type="text" id="character-name-input" placeholder="Enter your name" maxlength="20">
+                </div>
+
+                <!-- Race & Class Selection Section -->
+
+                <div class="character-creation-section">
+                    <div class="race-class-flex">
+                        <div class="race-area">
+                            <h3>⚔️ Choose Your Race:</h3>
+                            <div class="race-selection scroll-list" id="race-selection">
+                                <!-- Race cards will be populated by JavaScript -->
+                            </div>
+                        </div>
+                        <div class="class-area">
+                            <h3>🛡️ Choose Your Class:</h3>
+                            <div class="class-selection scroll-list" id="class-selection">
+                                <!-- Class cards will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="character-sheet-preview" id="character-preview" style="display:none;">
+                        <h3>📜 Your Character Sheet</h3>
+                        <div id="character-sheet-content"></div>
+                    </div>
+                </div>
+
+                <!-- Adventure Selection Section -->
+                <div class="adventure-selection-section" id="adventure-section" style="opacity: 1;">
+                    <h3>🗺️ Select Your Adventure:</h3>
+                    <p class="selection-hint">Complete your character creation above to unlock adventures!</p>
+                    <div class="scenario-selection">
+                    <div class="scenario-card" data-scenario="dragon-quest">
+                        <div class="scenario-icon">🐲</div>
+                        <h4>THE DRAGON'S AWAKENING</h4>
+                        <p class="scenario-desc">An ancient dragon terrorizes the realm. You are the chosen hero destined to face it. Will you slay the beast or uncover a deeper mystery?</p>
+                        <div class="scenario-tags">
+                            <span class="tag">⚔️ Combat</span>
+                            <span class="tag">🎭 Epic</span>
+                        </div>
+                        <button class="select-scenario-btn" data-scenario="dragon-quest">Begin Adventure</button>
+                    </div>
+
+                    <div class="scenario-card" data-scenario="dark-dungeon">
+                        <div class="scenario-icon">🏰</div>
+                        <h4>CURSE OF THE LOST KINGDOM</h4>
+                        <p class="scenario-desc">A cursed kingdom lies in ruins. Dark magic corrupts the land. You must explore ancient dungeons and break the curse before it spreads.</p>
+                        <div class="scenario-tags">
+                            <span class="tag">🔮 Mystery</span>
+                            <span class="tag">👻 Horror</span>
+                        </div>
+                        <button class="select-scenario-btn" data-scenario="dark-dungeon">Begin Adventure</button>
+                    </div>
+
+                    <div class="scenario-card" data-scenario="rogue-path">
+                        <div class="scenario-icon">🗡️</div>
+                        <h4>THIEVES' GUILD UPRISING</h4>
+                        <p class="scenario-desc">As a master thief, you navigate the criminal underworld. A power struggle threatens to tear the guild apart. Choose your allies wisely.</p>
+                        <div class="scenario-tags">
+                            <span class="tag">🎭 Intrigue</span>
+                            <span class="tag">💰 Heist</span>
+                        </div>
+                        <button class="select-scenario-btn" data-scenario="rogue-path">Begin Adventure</button>
+                    </div>
+
+                    <div class="scenario-card" data-scenario="mystic-journey">
+                        <div class="scenario-icon">✨</div>
+                        <h4>ARCANE AWAKENING</h4>
+                        <p class="scenario-desc">You discover you possess incredible magical powers. A mysterious academy offers training, but dark secrets lurk within its walls.</p>
+                        <div class="scenario-tags">
+                            <span class="tag">🔮 Magic</span>
+                            <span class="tag">📚 Discovery</span>
+                        </div>
+                        <button class="select-scenario-btn" data-scenario="mystic-journey">Begin Adventure</button>
+                    </div>
+
+                    <div class="scenario-card" data-scenario="survival">
+                        <div class="scenario-icon">🌲</div>
+                        <h4>WILDERNESS SURVIVAL</h4>
+                        <p class="scenario-desc">Stranded in a hostile wilderness filled with monsters. You must survive, gather resources, and find your way home.</p>
+                        <div class="scenario-tags">
+                            <span class="tag">🏕️ Survival</span>
+                            <span class="tag">🗺️ Exploration</span>
+                        </div>
+                        <button class="select-scenario-btn" data-scenario="survival">Begin Adventure</button>
+                    </div>
+
+                    <div class="scenario-card" data-scenario="custom">
+                        <div class="scenario-icon">🎨</div>
+                        <h4>CREATE YOUR OWN</h4>
+                        <p class="scenario-desc">Start with a blank canvas. Describe your character and setting, then let your imagination run wild!</p>
+                        <div class="scenario-tags">
+                            <span class="tag">✨ Custom</span>
+                            <span class="tag">🌟 Freeform</span>
+                        </div>
+                        <button class="select-scenario-btn" data-scenario="custom">Begin Adventure</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Game Screen -->
+        <div id="game-screen" class="screen">
+            <!-- Story Panel -->
+            <div class="story-panel">
+                <div class="story-header">
+                    <h3 id="story-title">Your Adventure</h3>
+                    <div class="story-location">📍 <span id="location-display">Unknown Lands</span></div>
+                    <button class="menu-btn" id="show-stats-btn">📊 Stats</button>
+                    <button class="menu-btn exit-btn" id="exit-adventure-btn">🚪 Exit Adventure</button>
+                </div>
+                
+                <!-- Abilities Panel -->
+                <div class="abilities-panel" id="abilities-panel" style="display:none;">
+                    <div class="abilities-header" id="abilities-header">
+                        <h3>⚡ Your Abilities & Attacks</h3>
+                        <button class="collapse-btn" id="abilities-collapse-btn">▼</button>
+                    </div>
+                    <div class="ability-grid" id="ability-grid" style="display:none;">
+                        <!-- Abilities will be dynamically populated -->
+                    </div>
+                </div>
+                
+                <!-- Story Content -->
+                <div class="story-content" id="story-content">
+                    <div class="story-entry">
+                        <p>Your adventure begins...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Panel -->
+            <div class="input-panel">
+                <!-- Dice Rolling Interface -->
+                <div class="dice-rolling-panel" id="dice-panel" style="display:none;">
+                    <h3>🎲 Roll the Dice!</h3>
+                    <p id="dice-instruction">Click the die to roll for your attack!</p>
+                    <div class="dice-buttons">
+                        <button class="dice-btn" data-sides="20" id="d20-btn">
+                            <span class="dice-icon">🎲</span>
+                            <span>d20</span>
+                        </button>
+                        <button class="dice-btn" data-sides="12">
+                            <span class="dice-icon">🎲</span>
+                            <span>d12</span>
+                        </button>
+                        <button class="dice-btn" data-sides="10">
+                            <span class="dice-icon">🎲</span>
+                            <span>d10</span>
+                        </button>
+                        <button class="dice-btn" data-sides="8">
+                            <span class="dice-icon">🎲</span>
+                            <span>d8</span>
+                        </button>
+                        <button class="dice-btn" data-sides="6">
+                            <span class="dice-icon">🎲</span>
+                            <span>d6</span>
+                        </button>
+                        <button class="dice-btn" data-sides="4">
+                            <span class="dice-icon">🎲</span>
+                            <span>d4</span>
+                        </button>
+                    </div>
+                    <div class="dice-result" id="dice-result" style="display:none;">
+                        <h4>Result: <span id="dice-value"></span></h4>
+                    </div>
+                </div>
+                
+                <div class="quick-actions" id="quick-actions">
+                    <!-- Dynamic action buttons will appear here -->
+                </div>
+                <div class="text-input-container">
+                    <textarea 
+                        id="player-input" 
+                        placeholder="What do you do? Type anything or use suggested actions above..." 
+                        rows="3"
+                    ></textarea>
+                    <button class="submit-btn" id="submit-action">
+                        <span>⚔️ Do It</span>
+                    </button>
+                </div>
+                <div class="input-hints">
+                    <span class="hint">💡 Tip: Be creative! You can do anything</span>
+                    <span class="hint">Press Enter to submit</span>
+                </div>
+            </div>
+
+            <!-- Stats Sidebar (Collapsible) -->
+            <div class="stats-sidebar hidden" id="stats-sidebar">
+                <div class="sidebar-header">
+                    <h3>Character Stats</h3>
+                    <button class="close-btn" id="close-stats">✕</button>
+                </div>
+                <div class="character-info">
+                    <p id="character-display">Hero - Level 1</p>
+                </div>
+                <div class="stat-bars">
+                    <div class="stat-bar">
+                        <label>❤️ HP:</label>
+                        <div class="bar-container">
+                            <div class="bar hp-bar" id="hp-bar"></div>
+                            <span class="bar-text" id="hp-text">100/100</span>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <label>🔮 Energy:</label>
+                        <div class="bar-container">
+                            <div class="bar mana-bar" id="mana-bar"></div>
+                            <span class="bar-text" id="mana-text">50/50</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stats-list">
+                    <div class="stat-item">⚔️ Attack: <span id="attack-stat">10</span></div>
+                    <div class="stat-item">🛡️ Defense: <span id="defense-stat">5</span></div>
+                    <div class="stat-item">💰 Gold: <span id="gold-stat">50</span></div>
+                    <div class="stat-item">⭐ XP: <span id="exp-stat">0/100</span></div>
+                </div>
+                <div class="inventory-quick">
+                    <h4>🎒 Inventory</h4>
+                    <div id="inventory-quick-list"></div>
+                </div>
+            </div>
+
+
+            <!-- Dice Panel (Collapsible) -->
+            <div id="dice-panel" class="dice-panel hidden">
+                <div class="dice-container">
+                    <button class="dice" data-dice="4">d4</button>
+                    <button class="dice" data-dice="6">d6</button>
+                    <button class="dice" data-dice="8">d8</button>
+                    <button class="dice" data-dice="10">d10</button>
+                    <button class="dice" data-dice="12">d12</button>
+                    <button class="dice" data-dice="20">d20</button>
+                </div>
+            </div>
+            <button id="toggle-dice-panel" class="toggle-dice-panel">⬆</button>
+
+            <script>
+                // Add this script to toggle the dice panel visibility
+                document.getElementById('toggle-dice-panel').addEventListener('click', () => {
+                    const dicePanel = document.getElementById('dice-panel');
+                    dicePanel.classList.toggle('hidden');
+                });
+            </script>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over" class="screen">
+            <div class="content-box game-over-box">
+                <h2>💀 GAME OVER 💀</h2>
+                <p id="game-over-message"></p>
+                <div class="final-stats" id="final-stats"></div>
+                <button class="restart-btn" id="restart-btn">🔄 Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js?v=2"></script>
+    <script>
+        // Debug script to verify loading
+        setTimeout(() => {
+            console.log('=== DEBUG INFO ===');
+            console.log('RACES exists:', typeof RACES !== 'undefined');
+            console.log('CLASSES exists:', typeof CLASSES !== 'undefined');
+            if (typeof RACES !== 'undefined') console.log('RACES count:', Object.keys(RACES).length);
+            if (typeof CLASSES !== 'undefined') console.log('CLASSES count:', Object.keys(CLASSES).length);
+            
+            const raceDiv = document.getElementById('race-selection');
+            const classDiv = document.getElementById('class-selection');
+            console.log('race-selection element:', raceDiv);
+            console.log('class-selection element:', classDiv);
+            console.log('race cards:', raceDiv ? raceDiv.children.length : 0);
+            console.log('class cards:', classDiv ? classDiv.children.length : 0);
+            
+            // If they're empty, manually try to populate
+            if (raceDiv && raceDiv.children.length === 0 && typeof RACES !== 'undefined') {
+                console.warn('⚠️ Race cards are empty! Manually populating...');
+                Object.entries(RACES).forEach(([key, race]) => {
+                    const card = document.createElement('div');
+                    card.className = 'race-card';
+                    card.innerHTML = `<h4>${race.name}</h4><p>${race.description.substring(0, 100)}...</p>`;
+                    card.onclick = () => console.log('Selected race:', race.name);
+                    raceDiv.appendChild(card);
+                });
+                console.log('✅ Manually added', raceDiv.children.length, 'race cards');
+            }
+            
+            if (classDiv && classDiv.children.length === 0 && typeof CLASSES !== 'undefined') {
+                console.warn('⚠️ Class cards are empty! Manually populating...');
+                Object.entries(CLASSES).forEach(([key, charClass]) => {
+                    const card = document.createElement('div');
+                    card.className = 'class-card';
+                    card.innerHTML = `<h4>${charClass.name}</h4><p>${charClass.description.substring(0, 100)}...</p>`;
+                    card.onclick = () => console.log('Selected class:', charClass.name);
+                    classDiv.appendChild(card);
+                });
+                console.log('✅ Manually added', classDiv.children.length, 'class cards');
+            }
+        }, 500);
+    </script>
+</body>
+</html>

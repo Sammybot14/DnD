@@ -1,0 +1,45 @@
+{
+  "actions": {
+    "attack": "Make a melee or ranged attack against a target.",
+    "cast_spell": "Use a spell slot to cast a spell you know.",
+    "dash": "Double your movement speed for the turn.",
+    "disengage": "Avoid opportunity attacks when moving away from enemies.",
+    "dodge": "Focus entirely on avoiding attacks, granting disadvantage to attackers.",
+    "help": "Grant an ally advantage on their next ability check or attack roll."
+  },
+  "spells": {
+    "fireball": {
+      "level": 3,
+      "description": "A bright streak flashes from your pointing finger to a point you choose within range and then blossoms with a low roar into an explosion of flame.",
+      "damage": "8d6 fire damage",
+      "range": "150 feet"
+    },
+    "magic_missile": {
+      "level": 1,
+      "description": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range.",
+      "damage": "1d4+1 force damage per dart",
+      "range": "120 feet"
+    }
+  },
+  "weapons": {
+    "longsword": {
+      "type": "melee",
+      "damage": "1d8 slashing",
+      "properties": ["versatile"]
+    },
+    "shortbow": {
+      "type": "ranged",
+      "damage": "1d6 piercing",
+      "properties": ["ammunition", "two-handed"]
+    }
+  },
+  "abilities": {
+    "sneak_attack": {
+      "description": "Once per turn, you can deal extra damage to one creature you hit with an attack if you have advantage on the attack roll.",
+      "damage": "1d6 extra damage"
+    },
+    "second_wind": {
+      "description": "You have a limited well of stamina that you can draw on to protect yourself from harm. On your turn, you can use a bonus action to regain hit points equal to 1d10 + your fighter level."
+    }
+  }
+}

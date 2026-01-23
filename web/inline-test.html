@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Inline Test</title>
+    <style>
+        body { background: #1a1a2e; color: #fff; font-family: Arial; padding: 20px; }
+        .race-card, .class-card {
+            background: #0f3460;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #16213e;
+        }
+        .race-card h4, .class-card h4 { color: #4ecca3; margin: 0 0 10px 0; }
+        .race-selection, .class-selection { max-height: 400px; overflow-y: auto; }
+        .flex { display: flex; gap: 20px; }
+        .section { flex: 1; }
+    </style>
+</head>
+<body>
+    <h1>🎮 Direct Test - Races & Classes</h1>
+    <div id="debug" style="background: #16213e; padding: 15px; margin: 20px 0; border-radius: 8px;"></div>
+    
+    <div class="flex">
+        <div class="section">
+            <h2>⚔️ Races</h2>
+            <div class="race-selection" id="race-selection"></div>
+        </div>
+        <div class="section">
+            <h2>🛡️ Classes</h2>
+            <div class="class-selection" id="class-selection"></div>
+        </div>
+    </div>
+
+    <script>
+        const debug = document.getElementById('debug');
+        const raceSelection = document.getElementById('race-selection');
+        const classSelection = document.getElementById('class-selection');
+        
+        debug.innerHTML = '<p>🔄 Loading...</p>';
+        
+        // Define data inline
+        const RACES = {
+            human: { name: 'Human', description: 'Versatile humans' },
+            elf: { name: 'Elf', description: 'Magical elves' },
+            dwarf: { name: 'Dwarf', description: 'Hardy dwarves' },
+            halfling: { name: 'Halfling', description: 'Lucky halflings' }
+        };
+        
+        const CLASSES = {
+            fighter: { name: 'Fighter', description: 'Martial warriors' },
+            wizard: { name: 'Wizard', description: 'Arcane spellcasters' },
+            rogue: { name: 'Rogue', description: 'Cunning thieves' },
+            cleric: { name: 'Cleric', description: 'Divine healers' }
+        };
+        
+        debug.innerHTML = `<p>✅ RACES defined: ${Object.keys(RACES).length} races</p>`;
+        debug.innerHTML += `<p>✅ CLASSES defined: ${Object.keys(CLASSES).length} classes</p>`;
+        
+        // Populate races
+        let raceCount = 0;
+        Object.entries(RACES).forEach(([key, race]) => {
+            const card = document.createElement('div');
+            card.className = 'race-card';
+            card.innerHTML = `<h4>${race.name}</h4><p>${race.description}</p>`;
+            raceSelection.appendChild(card);
+            raceCount++;
+        });
+        
+        // Populate classes
+        let classCount = 0;
+        Object.entries(CLASSES).forEach(([key, charClass]) => {
+            const card = document.createElement('div');
+            card.className = 'class-card';
+            card.innerHTML = `<h4>${charClass.name}</h4><p>${charClass.description}</p>`;
+            classSelection.appendChild(card);
+            classCount++;
+        });
+        
+        debug.innerHTML += `<p>✅ Created ${raceCount} race cards</p>`;
+        debug.innerHTML += `<p>✅ Created ${classCount} class cards</p>`;
+        debug.innerHTML += `<p style="color: #4ecca3; font-weight: bold;">✨ If you see cards below, JavaScript is working!</p>`;
+    </script>
+</body>
+</html>

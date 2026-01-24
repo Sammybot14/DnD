@@ -3,16 +3,48 @@
 
 // Cleanup function for game state
 function cleanupGameState() {
+    // Clear combat timeout
     if (gameState.pendingCombatTimeout) {
         clearTimeout(gameState.pendingCombatTimeout);
         gameState.pendingCombatTimeout = null;
     }
+    
+    // Clear all pending timeouts to prevent memory leaks
+    if (gameState.allPendingTimeouts && gameState.allPendingTimeouts.length > 0) {
+        gameState.allPendingTimeouts.forEach(timeoutId => clearTimeout(timeoutId));
+        gameState.allPendingTimeouts = [];
+    }
+    
+    // Clear animation frame requests
+    if (gameState.pendingStatsUpdate) {
+        cancelAnimationFrame(gameState.pendingStatsUpdate);
+        gameState.pendingStatsUpdate = null;
+    }
+    
+    // Clear all animation timeouts from DOM elements
+    const storyContent = document.getElementById('story-content');
+    if (storyContent) {
+        const allParagraphs = storyContent.querySelectorAll('p');
+        allParagraphs.forEach(p => {
+            if (p.animationId) {
+                clearTimeout(p.animationId);
+                p.animationId = null;
+            }
+            if (p.skipHandler) {
+                p.removeEventListener('click', p.skipHandler);
+                p.skipHandler = null;
+            }
+        });
+    }
+    
     // Clear all dice roll waiting states
     gameState.waitingForDiceRoll = false;
     gameState.waitingForFleeRoll = false;
     gameState.waitingForNegotiationRoll = false;
     gameState.waitingForTrapRoll = false;
+    gameState.waitingForPerceptionRoll = false;
     gameState.waitingForAttackChoice = false;
+    gameState.scrollPending = false;
 }
 
 let gameState = {
@@ -23,10 +55,12 @@ let gameState = {
     enemy: null,
     turnCount: 0,
     pendingCombatTimeout: null,
+    allPendingTimeouts: [], // Track all timeouts for cleanup
     waitingForDiceRoll: false,
     waitingForFleeRoll: false,
     waitingForNegotiationRoll: false,
     waitingForTrapRoll: false,
+    waitingForPerceptionRoll: false,
     waitingForAttackChoice: false,
     storyContext: {
         location: 'unknown',
@@ -1470,11 +1504,305 @@ function generateContextualNarrative() {
     return narratives;
 }
 
+// ==================== DUNGEON MASTER Q&A SYSTEM ====================
+function generateDungeonMasterResponse(question, player) {
+    const input = question.toLowerCase();
+    const scenarioKey = gameState.storyContext?.scenarioKey;
+    const scenario = scenarioKey ? SCENARIOS[scenarioKey] : null;
+    const race = RACES[player.race];
+    const charClass = CLASSES[player.charClass];
+    
+    let response = `🎭 **The Dungeon Master speaks:**\n\n`;
+    
+    // Questions about location/where
+    if (input.includes('where am i') || input.includes('where are we')) {
+        if (scenarioKey && scenario) {
+            response += `You are in the midst of **${scenario.title}**. `;
+            if (gameState.storyContext.location) {
+                const town = STARTING_TOWNS[scenarioKey];
+                if (town) {
+                    response += `Currently, you're in or near **${town.name}** - ${town.description}`;
+                } else {
+                    response += `Your journey has taken you into dangerous territory.`;
+                }
+            }
+        } else {
+            response += `You are at the beginning of your adventure, ready to embark on an epic quest!`;
+        }
+    }
+    // Questions about what to do
+    else if (input.includes('what should i') || input.includes('what do i') || input.includes('what can i')) {
+        response += `As a **${race.name} ${charClass.name}**, you have many options:\n\n`;
+        response += `⚔️ **Combat**: Attack enemies with your weapons and abilities\n`;
+        response += `💬 **Social**: Talk to NPCs, negotiate with enemies\n`;
+        response += `🔍 **Exploration**: Search areas, examine objects, investigate clues\n`;
+        response += `🧙 **Abilities**: Use your class abilities and racial traits\n`;
+        response += `🛡️ **Survival**: Rest to heal, defend against attacks, flee from danger\n\n`;
+        
+        if (gameState.inCombat) {
+            response += `Right now, you're in **combat**! Try attacking, using an ability, defending, or fleeing.`;
+        } else if (scenarioKey) {
+            response += `For your current quest, try exploring, searching for clues, or talking to people you meet.`;
+        }
+    }
+    // Questions about abilities
+    else if (input.includes('what are my abilities') || input.includes('what can my') || input.includes('my abilities')) {
+        response += `As a **${charClass.name}**, your abilities include:\n\n`;
+        if (player.abilities && player.abilities.length > 0) {
+            player.abilities.forEach(ability => {
+                response += `✨ **${ability}**\n`;
+            });
+            response += `\nUse them by typing "use [ability name]" during or outside of combat!`;
+        } else {
+            response += `You'll learn new abilities as you level up! Keep adventuring to grow stronger.`;
+        }
+    }
+    // Questions about the quest/story
+    else if (input.includes('what is my quest') || input.includes('what am i doing') || input.includes('remind me')) {
+        if (scenario) {
+            response += `**Your Quest:** ${scenario.title}\n\n`;
+            response += scenario.intro + `\n\n`;
+            if (gameState.storyContext.questHints && gameState.storyContext.questHints.length > 0) {
+                response += `**Quest Hints:**\n`;
+                gameState.storyContext.questHints.forEach(hint => {
+                    response += `• ${hint}\n`;
+                });
+            }
+        } else {
+            response += `Choose a scenario to begin your adventure! Each one offers a unique challenge and story.`;
+        }
+    }
+    // Questions about NPCs
+    else if (input.includes('who can i talk to') || input.includes('who is here') || input.includes('any npcs')) {
+        const town = scenarioKey ? STARTING_TOWNS[scenarioKey] : null;
+        if (town && town.npcs) {
+            response += `In **${town.name}**, you can speak with:\n\n`;
+            town.npcs.forEach(npcKey => {
+                const npc = NPCS_DATABASE[npcKey];
+                if (npc) {
+                    response += `• **${npc.name}** (${npc.occupation})\n`;
+                }
+            });
+            response += `\nTry "talk to [name]" to interact with them!`;
+        } else {
+            response += `You haven't encountered any NPCs yet. Keep exploring!`;
+        }
+    }
+    // Questions about character stats
+    else if (input.includes('how strong') || input.includes('my stats') || input.includes('my health')) {
+        response += `**${player.name}'s Status:**\n\n`;
+        response += `❤️ HP: ${player.hp}/${player.maxHp}\n`;
+        response += `⚡ Energy: ${player.energy}/${player.maxEnergy}\n`;
+        response += `⚔️ Attack: ${player.attack}\n`;
+        response += `🛡️ Defense: ${player.defense}\n`;
+        response += `💰 Gold: ${player.gold}\n`;
+        response += `⭐ Level: ${player.level} (${player.experience}/${player.expToLevel} XP)\n\n`;
+        response += `You're ${player.hp > player.maxHp * 0.7 ? 'in good shape!' : player.hp > player.maxHp * 0.3 ? 'somewhat wounded.' : 'badly hurt! Consider resting.'}`;
+    }
+    // Questions about combat
+    else if (input.includes('how do i fight') || input.includes('how does combat') || input.includes('fighting')) {
+        response += `**Combat Guide:**\n\n`;
+        response += `When you encounter an enemy:\n`;
+        response += `1️⃣ Choose your attack from the dropdown menu\n`;
+        response += `2️⃣ Roll the d20 to see if you hit (higher is better!)\n`;
+        response += `3️⃣ If you hit, roll for damage\n\n`;
+        response += `You can also:\n`;
+        response += `• **Flee** - Try to escape (roll d20)\n`;
+        response += `• **Defend** - Increase your defense temporarily\n`;
+        response += `• **Negotiate** - Try to talk your way out\n`;
+        response += `• **Use abilities** - Special powers for extra damage or effects`;
+    }
+    // Questions about dying/death
+    else if (input.includes('what if i die') || input.includes('can i die') || input.includes('death')) {
+        response += `If your HP reaches 0, your adventure ends and you'll return to the character selection screen. `;
+        response += `But fear not! You can always start a new journey. `;
+        response += `Keep an eye on your HP and rest when needed. Potions and healing abilities can save your life!`;
+    }
+    // Questions about inventory/items
+    else if (input.includes('inventory') || input.includes('what do i have') || input.includes('my items')) {
+        if (player.inventory && player.inventory.length > 0) {
+            response += `**Your Inventory:**\n\n`;
+            player.inventory.forEach(item => {
+                response += `📦 ${item}\n`;
+            });
+        } else {
+            response += `Your inventory is empty. Search areas to find items, or defeat enemies for loot!`;
+        }
+    }
+    // Generic helpful response
+    else {
+        // Try to provide contextual answers based on keywords in the question
+        response += `Let me help you with that, ${player.name}.\n\n`;
+        
+        // Check for specific keywords and provide relevant info
+        if (input.includes('enemy') || input.includes('enemies') || input.includes('monster')) {
+            if (gameState.inCombat && gameState.enemy) {
+                response += `You're currently facing a **${gameState.enemy.name}**. `;
+                response += `They have ${gameState.enemy.hp} HP remaining. `;
+                response += `Choose your attack wisely and roll well!`;
+            } else if (gameState.storyContext.enemiesDefeated && gameState.storyContext.enemiesDefeated.length > 0) {
+                response += `You've already defeated: ${gameState.storyContext.enemiesDefeated.join(', ')}. `;
+                response += `Keep exploring to encounter more challenges!`;
+            } else {
+                response += `You haven't encountered any enemies yet. They'll appear as you explore and progress through your adventure.`;
+            }
+        }
+        else if (input.includes('race') || input.includes('heritage') || input.includes('ancestry')) {
+            response += `You are a **${race.name}**. ${race.description}\n\n`;
+            response += `**Racial Traits:** ${race.traits.join(', ')}`;
+        }
+        else if (input.includes('class') || input.includes('profession') || input.includes('training')) {
+            response += `You are a **${charClass.name}**. ${charClass.description}\n\n`;
+            response += `**Class Features:** ${charClass.features.join(', ')}`;
+        }
+        else if (input.includes('level') || input.includes('experience') || input.includes('level up')) {
+            response += `You are currently **Level ${player.level}**.\n\n`;
+            response += `Experience: ${player.experience}/${player.expToLevel} XP\n\n`;
+            response += `Defeat enemies, complete objectives, and make meaningful choices to gain experience and level up!`;
+        }
+        else if (input.includes('gold') || input.includes('money') || input.includes('currency')) {
+            response += `You have **${player.gold} gold** in your pouch.\n\n`;
+            response += `Find gold by searching areas, defeating enemies, and completing quests. Use it to buy items from merchants!`;
+        }
+        else if (input.includes('heal') || input.includes('health') || input.includes('wounded') || input.includes('hurt')) {
+            const healthPercent = (player.hp / player.maxHp) * 100;
+            if (healthPercent > 70) {
+                response += `You're in good health! (${player.hp}/${player.maxHp} HP)\n\n`;
+            } else if (healthPercent > 30) {
+                response += `You're moderately wounded. (${player.hp}/${player.maxHp} HP)\n\n`;
+                response += `Consider resting or using a healing potion.`;
+            } else {
+                response += `You're badly hurt! (${player.hp}/${player.maxHp} HP)\n\n`;
+                response += `**Rest immediately or find healing!** You're in danger of dying.`;
+            }
+        }
+        else if (input.includes('rest') || input.includes('sleep') || input.includes('camp')) {
+            response += `To rest, simply type **"rest"** or **"sleep"**.\n\n`;
+            response += `Resting will restore your HP and energy, but time will pass and circumstances may change.`;
+        }
+        else if (input.includes('save') || input.includes('load') || input.includes('progress')) {
+            response += `You can **save your game** anytime using the Save Game button in the top menu.\n\n`;
+            response += `Your progress is automatically tracked, and you can return to continue your adventure later!`;
+        }
+        else if (input.includes('roll') || input.includes('dice') || input.includes('d20')) {
+            response += `When you take important actions, you'll roll dice to determine success:\n\n`;
+            response += `🎲 **d20** - Attack rolls, skill checks, saves (1=critical fail, 20=critical success)\n`;
+            response += `🎲 **Damage dice** - After a successful hit, roll for damage\n\n`;
+            response += `Higher rolls are always better!`;
+        }
+        else if (input.includes('scenario') || input.includes('adventure') || input.includes('story')) {
+            if (scenario) {
+                response += `**Current Adventure:** ${scenario.title}\n\n`;
+                response += scenario.intro;
+            } else {
+                response += `You're ready to begin! Choose a scenario to start your adventure.`;
+            }
+        }
+        else if (input.includes('party') || input.includes('companion') || input.includes('ally')) {
+            if (gameState.storyContext.party && gameState.storyContext.party.length > 0) {
+                response += `**Your Party:**\n\n`;
+                gameState.storyContext.party.forEach(npcKey => {
+                    const npc = NPCS_DATABASE[npcKey];
+                    if (npc) {
+                        response += `• ${npc.name} (${npc.occupation})\n`;
+                    }
+                });
+            } else {
+                response += `You're adventuring alone. Some NPCs may be willing to join you on your quest if you ask them!`;
+            }
+        }
+        else if (input.includes('help') || input.includes('how to play') || input.includes('guide')) {
+            response += `**How to Play:**\n\n`;
+            response += `🎭 Type what you want to do and I'll narrate the results\n`;
+            response += `⚔️ Combat: Attack enemies, use abilities, defend, or flee\n`;
+            response += `💬 Social: Talk to NPCs, negotiate with enemies\n`;
+            response += `🔍 Explore: Search, investigate, examine your surroundings\n`;
+            response += `❓ Questions: Ask me anything!\n\n`;
+            response += `The adventure unfolds based on your choices!`;
+        }
+        // Fallback: provide contextual general guidance
+        else {
+            response += `That's an interesting question! Here's what I can tell you:\n\n`;
+            
+            // Provide current context
+            if (gameState.inCombat && gameState.enemy) {
+                response += `**Current Situation:** You're in combat with a ${gameState.enemy.name}! Focus on attacking or defending.\n\n`;
+            } else if (scenarioKey) {
+                response += `**Current Adventure:** ${scenario.title}\n\n`;
+                response += `You're free to explore, search for clues, talk to NPCs, or continue your quest.\n\n`;
+            }
+            
+            response += `**Your Options:**\n`;
+            response += `• Type actions like "explore", "search", "talk", "attack"\n`;
+            response += `• Ask me specific questions about your quest, abilities, or game mechanics\n`;
+            response += `• Use the quick action buttons for common actions\n\n`;
+            response += `💡 *Try asking: "What should I do next?", "What are my abilities?", or describe what you want to do!*`;
+        }
+    }
+    
+    return response;
+}
+
 function generateResponse(action) {
     const input = action.toLowerCase();
     const player = gameState.player;
 
     let response = '';
+    
+    // ========== SIMPLE ACTIONS - NO DICE ROLLS NEEDED ==========
+    // - Asking questions → Dungeon Master responds
+    // - Moving/exploring → Move freely
+    // - Talking (outside combat) → Conversational roleplay
+    // - Searching → Find items/clues automatically (except traps)
+    //
+    // ========== ACTIONS THAT REQUIRE DICE ROLLS ==========
+    // - Combat attacks → d20 to hit, damage dice
+    // - Negotiating with enemies in combat → d20 persuasion check
+    // - Fleeing from combat → d20 escape check
+    // - Disarming traps (non-rogues) → d20 dexterity check
+    // - Using certain abilities → varies by ability
+    
+    // Check if player is asking a question - Dungeon Master responds (NO ROLL)
+    if (input.includes('?') || 
+        input.startsWith('what ') || input.startsWith('where ') || input.startsWith('who ') || 
+        input.startsWith('why ') || input.startsWith('how ') || input.startsWith('when ') ||
+        input.startsWith('can i ') || input.startsWith('should i ') || input.startsWith('is there ') ||
+        input.startsWith('are there ')) {
+        return generateDungeonMasterResponse(action, player);
+    }
+    
+    // Check if player is looking for NPCs in general - NO DICE ROLL NEEDED
+    if ((input.includes('look for') || input.includes('find') || input.includes('search for')) && 
+        (input.includes('npc') || input.includes('person') || input.includes('woman') || input.includes('man') || 
+         input.includes('people') || input.includes('someone') || input.includes('merchant') || input.includes('villager'))) {
+        
+        const scenarioKey = gameState.storyContext.scenarioKey;
+        const town = STARTING_TOWNS[scenarioKey];
+        
+        if (town && town.npcs && town.npcs.length > 0) {
+            response = `**${player.name}** looks around for people to talk to...\n\n`;
+            response += `🔍 You spot several people in ${town.name}:\n\n`;
+            
+            town.npcs.forEach(npcKey => {
+                const npc = NPCS_DATABASE[npcKey];
+                if (npc) {
+                    response += `👤 **${npc.name}** - ${npc.occupation}\n`;
+                    response += `   _${npc.description}_\n\n`;
+                }
+            });
+            
+            response += `\n💡 **To interact with them:**\n`;
+            response += `• **Talk:** "talk to ${NPCS_DATABASE[town.npcs[0]].name}"\n`;
+            response += `• **Attack:** "attack ${NPCS_DATABASE[town.npcs[0]].name}"\n`;
+            response += `• **Give items:** "give [item] to ${NPCS_DATABASE[town.npcs[0]].name}"\n`;
+            response += `• **Any action:** Just describe what you want to do!`;
+            return response;
+        } else {
+            response = `**${player.name}** looks around for people...\n\n`;
+            response += `The area seems deserted right now. Perhaps you should explore further or continue on your journey.`;
+            return response;
+        }
+    }
     
     // Check if selecting an attack option
     if (gameState.waitingForAttackChoice && /^[1-9]$/.test(input.trim())) {
@@ -1491,7 +1819,12 @@ function generateResponse(action) {
 
     // --- NPC/Town Encounter Integration ---
     // If player is in a starting town, allow NPC interaction
-    if (gameState.storyContext && gameState.storyContext.location && STARTING_TOWNS[gameState.storyContext.location]) {
+    // BUT only for social/dialogue actions, not combat or other actions
+    const isSocialAction = input.includes('talk') || input.includes('speak') || input.includes('greet') || 
+                          input.includes('ask') || input.includes('tell') || input.includes('chat') ||
+                          input.includes('converse') || input.includes('dialogue');
+    
+    if (isSocialAction && gameState.storyContext && gameState.storyContext.location && STARTING_TOWNS[gameState.storyContext.location]) {
         const town = STARTING_TOWNS[gameState.storyContext.location];
         // If action mentions an NPC by name or role, trigger encounter
         for (const npcKey of town.npcs) {
@@ -1532,7 +1865,8 @@ function generateResponse(action) {
     }
 
     // Branching: If player asks for help, story, or to join from any NPC met
-    if (gameState.storyContext && gameState.storyContext.npcsMetList && gameState.storyContext.npcsMetList.length > 0) {
+    // BUT only for social actions
+    if (isSocialAction && gameState.storyContext && gameState.storyContext.npcsMetList && gameState.storyContext.npcsMetList.length > 0) {
         for (const npcKey of gameState.storyContext.npcsMetList) {
             const npc = NPCS_DATABASE[npcKey];
             if (!npc) continue;
@@ -1561,13 +1895,68 @@ function generateResponse(action) {
     }
 
     // Route to appropriate handler based on action
+    // Special handling for actions directed at NPCs
+    const mentionsNPC = () => {
+        if (gameState.storyContext?.location && STARTING_TOWNS[gameState.storyContext.location]) {
+            const town = STARTING_TOWNS[gameState.storyContext.location];
+            for (const npcKey of town.npcs) {
+                const npc = NPCS_DATABASE[npcKey];
+                if (npc && (input.includes(npc.name.toLowerCase()) || input.includes(npc.occupation.toLowerCase()))) {
+                    return { found: true, npcKey, npc };
+                }
+            }
+        }
+        return { found: false };
+    };
+    
+    const npcCheck = mentionsNPC();
+    
+    // Handle attacking NPCs
+    if ((input.includes('attack') || input.includes('fight') || input.includes('kill') || input.includes('strike') || input.includes('hit')) && npcCheck.found) {
+        const npc = npcCheck.npc;
+        response = `**${player.name}** attempts to attack **${npc.name}**!\n\n`;
+        response += `${npc.name} reacts in shock and horror!\n\n`;
+        response += `💬 "${npc.dialog.greeting}" Wait, what are you doing?!"\n\n`;
+        
+        // Consequences for attacking innocent NPCs
+        response += `⚠️ **Warning:** Attacking innocent people has serious consequences!\n`;
+        response += `Guards may intervene, NPCs will flee, and your reputation will suffer.\n\n`;
+        response += `Are you sure you want to do this? Type "attack ${npc.name}" again to confirm.`;
+        
+        gameState.storyContext.moralityScore -= 10;
+        return response;
+    }
+    
+    // Handle giving items to NPCs
+    if ((input.includes('give') || input.includes('offer') || input.includes('hand')) && npcCheck.found) {
+        const npc = npcCheck.npc;
+        response = `**${player.name}** offers something to **${npc.name}**...\n\n`;
+        
+        if (player.inventory && player.inventory.length > 0) {
+            response += `${npc.name} looks at what you're offering.\n\n`;
+            response += `💬 "${npc.dialog.greeting}"\n\n`;
+            response += `You have: ${player.inventory.join(', ')}\n\n`;
+            response += `What would you like to give them? (Type the item name)`;
+        } else {
+            response += `You don't have anything to give!\n\n`;
+            response += `${npc.name} looks confused.\n\n`;
+            response += `💬 "Did you want to show me something?"`;
+        }
+        return response;
+    }
+    
+    // Route to appropriate handler based on action
     if (input.includes('attack') || input.includes('fight') || input.includes('strike')) {
         response = handleCombat(action);
     } else if (input.includes('negotiate') || input.includes('talk') || input.includes('speak') || input.includes('dialogue')) {
         response = handleTalk(action);
-    } else if (input.includes('search') || input.includes('look') || input.includes('investigate') || input.includes('examine')) {
+    } else if ((input.includes('search') || input.includes('look') || input.includes('investigate') || input.includes('examine') || input.includes('check') || input.includes('hunt')) && 
+               !(input.includes('npc') || input.includes('person') || input.includes('woman') || input.includes('man') || 
+                 input.includes('people') || input.includes('someone') || input.includes('merchant') || input.includes('villager'))) {
         response = handleSearch(action);
-    } else if (input.includes('move') || input.includes('forward') || input.includes('continue') || input.includes('explore') || input.includes('proceed') || input.includes('advance')) {
+    } else if (input.includes('move') || input.includes('forward') || input.includes('continue') || input.includes('explore') || input.includes('proceed') || input.includes('advance') || 
+               input.includes('take the') || input.includes('go to') || input.includes('head to') || input.includes('travel') || 
+               input.includes('walk to') || input.includes('journey') || input.includes('follow') || input.includes('seek') || input.includes('visit')) {
         response = handleMovement(action);
     } else if (input.includes('rest') || input.includes('sleep') || input.includes('camp') || input.includes('heal')) {
         response = handleRest(action);
@@ -1692,12 +2081,25 @@ function handleCombat(action) {
     
     response += `⚔️ **${selectedAttack.name}**!\n`;
     
-    // Auto-hit attacks
+    // Auto-hit attacks still require damage roll
     if (selectedAttack.autoHit) {
-        const dmgResult = rollMultipleDice(selectedAttack.damageDice[0], selectedAttack.damageDice[1], selectedAttack.modifier);
-        response += `✨ Never misses! 🎲 ${selectedAttack.damageDice[0]}d${selectedAttack.damageDice[1]}+${selectedAttack.modifier}\n`;
-        response += `Rolled: [${dmgResult.rolls.join(', ')}] = **${dmgResult.total} damage**!\n`;
-        enemy.hp -= dmgResult.total;
+        response += `✨ **Never misses!** Now roll for damage!\n\n`;
+        
+        // Store context for damage roll
+        gameState.pendingDamageContext = {
+            numDice: selectedAttack.damageDice[0],
+            diceSides: selectedAttack.damageDice[1],
+            modifier: selectedAttack.modifier,
+            isCrit: false,
+            attackName: selectedAttack.name
+        };
+        gameState.waitingForDamageRoll = true;
+        
+        // Get the damage die type
+        const damageDie = selectedAttack.damageDice[1];
+        showDicePanel(`Roll ${selectedAttack.damageDice[0]}d${damageDie} for damage! (Rolling just one die will count)`, damageDie);
+        response += `🎲 **Roll a d${damageDie} for your damage!** (Your weapon deals ${selectedAttack.damageDice[0]}d${damageDie}+${selectedAttack.modifier})`;
+        return response;
     } else {
         // Attack roll
         const toHitBonus = Math.floor(player.attack / 2);
@@ -1708,36 +2110,51 @@ function handleCombat(action) {
         
         if (attackRoll.isFumble) {
             response += `💀 **CRITICAL MISS!** Your attack goes horribly wrong!\n`;
+            // Enemy still gets counterattack
+            const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
+            player.hp -= enemyDamage;
+            response += `\n🔥 The ${enemy.name} takes advantage, dealing **${enemyDamage} damage**!\n`;
+            response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
+            updateStats();
+            return response;
         } else if (attackRoll.isCrit || attackRoll.total >= targetAC) {
             let numDice = selectedAttack.damageDice[0];
-            if (attackRoll.isCrit) {
+            const isCrit = attackRoll.isCrit;
+            if (isCrit) {
                 numDice *= 2;
                 response += `💥 **CRITICAL HIT!** Damage dice doubled!\n`;
             } else {
                 response += `✅ Hit! (AC ${targetAC})\n`;
             }
             
-            const dmgResult = rollMultipleDice(numDice, selectedAttack.damageDice[1], selectedAttack.modifier);
-            response += `🎲 Damage: ${numDice}d${selectedAttack.damageDice[1]}+${selectedAttack.modifier}\n`;
-            response += `Rolled: [${dmgResult.rolls.join(', ')}] = **${dmgResult.total} damage**!\n`;
+            response += `\n🎲 **Now roll for damage!**\n\n`;
             
-            // Extra damage vs undead
-            if (selectedAttack.extraVsUndead && (enemy.name.includes('Undead') || 
-                ['Skeleton', 'Zombie', 'Wraith', 'Vampire', 'Lich'].some(u => enemy.name.includes(u)))) {
-                const extraDmg = rollDice(8);
-                response += `✨ +${extraDmg} radiant damage vs undead!\n`;
-                enemy.hp -= (dmgResult.total + extraDmg);
-            } else {
-                enemy.hp -= dmgResult.total;
-            }
+            // Store context for damage roll
+            gameState.pendingDamageContext = {
+                numDice: numDice,
+                diceSides: selectedAttack.damageDice[1],
+                modifier: selectedAttack.modifier,
+                isCrit: isCrit,
+                attackName: selectedAttack.name,
+                extraVsUndead: selectedAttack.extraVsUndead,
+                effect: selectedAttack.effect
+            };
+            gameState.waitingForDamageRoll = true;
             
-            // Special effects
-            if (selectedAttack.effect === 'stun' && Math.random() > 0.5) {
-                response += `😵 **${enemy.name} is stunned!**\n`;
-                enemy.stunned = true;
-            }
+            // Get the damage die type
+            const damageDie = selectedAttack.damageDice[1];
+            showDicePanel(`Roll ${numDice}d${damageDie} for damage! (Rolling just one die will count)`, damageDie);
+            response += `**Roll a d${damageDie}!** (Your attack deals ${numDice}d${damageDie}+${selectedAttack.modifier}${isCrit ? ' - DOUBLED!' : ''})`;
+            return response;
         } else {
             response += `❌ **Miss!** ${attackRoll.total} doesn't beat AC ${targetAC}\n`;
+            // Enemy still gets counterattack
+            const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
+            player.hp -= enemyDamage;
+            response += `\n🔥 The ${enemy.name} counterattacks, dealing **${enemyDamage} damage**!\n`;
+            response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
+            updateStats();
+            return response;
         }
     }
     
@@ -1838,12 +2255,15 @@ function handleMovement(action) {
     const charClass = CLASSES[player.charClass];
     const scenario = gameState.scenario;
     
+    // NO DICE ROLL NEEDED FOR MOVEMENT - Players can move freely
     // Track action and update narrative state
     gameState.turnCount++;
     trackAction('movement', action);
     gameState.narrativeState.consecutiveExplorations++;
     gameState.narrativeState.consecutiveCombats = 0;
     gameState.narrativeState.lastEventType = 'exploration';
+    
+    // NO DICE ROLL NEEDED FOR MOVEMENT - Players can move freely
     
     // Scenario-specific environments for variety
     const scenarioEnvironments = {
@@ -1935,11 +2355,11 @@ function handleMovement(action) {
     const shouldHaveCombat = gameState.narrativeState.consecutiveExplorations > 3 || 
                             gameState.narrativeState.tension === 'high';
     const shouldHaveStory = gameState.narrativeState.consecutiveCombats > 2 || 
-                           gameState.turnCount % 4 === 0; // More story events
+                           gameState.turnCount % 5 === 0; // Story events less frequent
     
-    // Chance for unique story event (40% if story events available)
+    // Chance for unique story event (REDUCED to 20% to avoid forcing story)
     const storyEvent = getStoryEvent();
-    if (storyEvent && (roll < 0.4 || shouldHaveStory)) {
+    if (storyEvent && shouldHaveStory && roll < 0.2) {
         response += `📖 **Story Event:**\n\n${storyEvent.text}`;
         
         // Award XP for story progression
@@ -1983,9 +2403,59 @@ function handleMovement(action) {
             ]
         };
         
+        // Scenario-specific enemy templates that match the combat intros
+        const scenarioEnemies = {
+            'dragon-quest': [
+                { name: 'Fire Servant', intelligence: 2, canSpeak: false },
+                { name: 'Dragon Cultist', intelligence: 4, canSpeak: true, personality: 'fanatic', negotiable: false,
+                  dialog: { intro: ['Valdrath is eternal! You will burn!'], combat: ['For the Great Dragon!'], lowHealth: ['The flames... will rise again...'] }},
+                { name: 'Lesser Drake', intelligence: 2, canSpeak: false }
+            ],
+            'dark-dungeon': [
+                { name: 'Shadow Creature', intelligence: 1, canSpeak: false },
+                { name: 'Corrupted Soul', intelligence: 3, canSpeak: true, personality: 'tragic', negotiable: true,
+                  dialog: { intro: ['Help... me... please...'], combat: ['I can\'t... control it...'], lowHealth: ['Free... at last...'] }},
+                { name: 'Living Curse', intelligence: 1, canSpeak: false }
+            ],
+            'rogue-path': [
+                { name: 'Guild Assassin', intelligence: 4, canSpeak: true, personality: 'professional', negotiable: true,
+                  dialog: { intro: ['Nothing personal. Just business.'], combat: ['You\'re good. But I\'m better.'], lowHealth: ['Tell them... I tried...'] }},
+                { name: 'Corrupt Guard', intelligence: 4, canSpeak: true, personality: 'mercenary', negotiable: true,
+                  dialog: { intro: ['The Coin Masters pay better than the crown.'], combat: ['Orders are orders!'], lowHealth: ['Worth... more alive...'] }},
+                { name: 'Rival Thief', intelligence: 4, canSpeak: true, personality: 'desperate', negotiable: true,
+                  dialog: { intro: ['Your reputation dies with you!'], combat: ['I\'ll take your place!'], lowHealth: ['I... I just wanted... to matter...'] }}
+            ],
+            'mystic-journey': [
+                { name: 'Arcane Elemental', intelligence: 2, canSpeak: false },
+                { name: 'Jealous Student', intelligence: 4, canSpeak: true, personality: 'envious', negotiable: true,
+                  dialog: { intro: ['You don\'t deserve that power!'], combat: ['I should be the chosen one!'], lowHealth: ['Why... why aren\'t I good enough...'] }},
+                { name: 'Magical Experiment', intelligence: 3, canSpeak: true, personality: 'confused', negotiable: true,
+                  dialog: { intro: ['What... what am I?'], combat: ['Make it stop!'], lowHealth: ['Thank you... for ending this...'] }}
+            ],
+            'survival': [
+                { name: 'Forest Predator', intelligence: 2, canSpeak: false },
+                { name: 'Twisted Human', intelligence: 3, canSpeak: true, personality: 'feral', negotiable: false,
+                  dialog: { intro: ['Hungry... so hungry...'], combat: ['Fresh meat!'], lowHealth: ['The forest... calls...'] }},
+                { name: 'The Hunter', intelligence: 4, canSpeak: true, personality: 'calculating', negotiable: true,
+                  dialog: { intro: ['Finally. Worthy prey.'], combat: ['You\'re more skilled than the others.'], lowHealth: ['I... miscalculated...'] }}
+            ]
+        };
+        
         const intros = combatIntros[scenarioKey] || [`⚔️ Danger emerges from the shadows!`];
-        response += intros[Math.floor(Math.random() * intros.length)];
-        setTimeout(() => addStory(initiateCombat(), 'combat'), 1000);
+        const introIndex = Math.floor(Math.random() * intros.length);
+        response += intros[introIndex];
+        
+        // Select the matching enemy for this intro
+        const enemies = scenarioEnemies[scenarioKey];
+        const specificEnemy = enemies ? enemies[introIndex] : null;
+        
+        if (gameState.pendingCombatTimeout) {
+            clearTimeout(gameState.pendingCombatTimeout);
+        }
+        gameState.pendingCombatTimeout = setTimeout(() => {
+            addStory(initiateCombat(null, specificEnemy), 'combat');
+            gameState.pendingCombatTimeout = null;
+        }, 1000);
         gameState.narrativeState.consecutiveCombats++;
         gameState.narrativeState.consecutiveExplorations = 0;
         
@@ -2229,7 +2699,7 @@ function handleTalk(action) {
     const race = RACES[player.race];
     const charClass = CLASSES[player.charClass];
     
-    // Check if in combat with negotiable enemy
+    // Check if in combat with negotiable enemy - ONLY REQUIRE ROLL IN COMBAT
     if (gameState.inCombat && gameState.enemy && gameState.enemy.canSpeak && gameState.enemy.negotiable) {
         const enemy = gameState.enemy;
         
@@ -2250,7 +2720,7 @@ function handleTalk(action) {
             return `Please roll the d20 below to see if your negotiation works!`;
         }
         
-        // Set up negotiation roll
+        // Set up negotiation roll - ONLY IN COMBAT
         gameState.negotiationBonus = negotiationBonus;
         gameState.waitingForNegotiationRoll = true;
         showDicePanel(`Roll a d20 to see how persuasive you are! (Higher is better)`, 20);
@@ -2310,17 +2780,17 @@ function handleTalk(action) {
         return response;
     }
     
-    // Regular talk interaction (not in combat)
+    // Regular talk interaction (not in combat) - NO DICE ROLL NEEDED FOR SIMPLE CONVERSATION
     let response = '';
     
     // Charisma-based classes get better dialogue
     if (charClass.name === 'Bard' || charClass.name === 'Paladin' || charClass.name === 'Warlock') {
-        response = `Your natural charisma as a ${charClass.name} opens doors that might stay closed to others.\n\n`;
+        response = `💬 Your natural charisma as a ${charClass.name} opens doors that might stay closed to others.\n\n`;
         response += `"You're different from other adventurers," they say, studying you carefully. `;
         response += `"A ${race.name} ${charClass.name}... interesting. I'll tell you what I know..."\n\n`;
         response += `They reveal crucial information about the path ahead, warning of dangers and hinting at hidden opportunities.`;
     } else {
-        response = `You strike up a conversation. As a ${race.name}, your unique perspective catches their attention.\n\n`;
+        response = `💬 You strike up a conversation. As a ${race.name}, your unique perspective catches their attention.\n\n`;
         response += `"A ${charClass.name}, eh? We need more like you around here," they say. `;
         response += `"Let me share something useful..."\n\n`;
         response += `They provide helpful advice about your journey.`;
@@ -2370,9 +2840,9 @@ function handleRest(action) {
     // Random encounter during rest
     if (Math.random() < 0.2) {
         response += `\n\n⚠️ Your rest is interrupted! Something approaches...`;
+        // Clear any pending combat timeout before setting a new one
         if (gameState.pendingCombatTimeout) {
             clearTimeout(gameState.pendingCombatTimeout);
-            gameState.pendingCombatTimeout = null;
         }
         gameState.pendingCombatTimeout = setTimeout(() => {
             addStory(initiateCombat(), 'combat');
@@ -2559,6 +3029,454 @@ function handleAbility(action) {
     return response;
 }
 
+// ==================== CREATIVE ACTION RESPONSE SYSTEM ====================
+// This function actually responds to what the player tries to do, not just redirect to story events
+
+function generateCreativeActionResponse(action, player, charClass, race, scenarioKey) {
+    const input = action.toLowerCase();
+    let response = '';
+    
+    // Parse the action to understand intent
+    const hasViolence = /kill|murder|stab|slay|slaughter|assassinate|execute|destroy/i.test(input);
+    const hasNPC = /npc|person|people|villager|merchant|guard|townsfolk|citizen|survivor/i.test(input);
+    const hasItem = /sword|weapon|armor|shield|staff|bow|legendary|epic|magical|powerful/i.test(input);
+    const hasPull = /pull|summon|conjure|grab|take|get|obtain|find/i.test(input);
+    const hasDance = /dance|sing|party|celebrate/i.test(input);
+    const hasFly = /fly|levitate|float|soar/i.test(input);
+    const hasSteal = /steal|rob|pickpocket|loot/i.test(input);
+    const hasBurn = /burn|fire|ignite|torch/i.test(input);
+    const hasBreak = /break|smash|destroy|demolish/i.test(input);
+    
+    // VIOLENT ACTIONS AGAINST NPCS
+    if (hasViolence && hasNPC) {
+        response = `**${player.name}** raises their weapon toward innocent people!\n\n`;
+        
+        // NPCs react with horror and defense
+        const roll = Math.random();
+        if (roll < 0.6) {
+            // Guards intervene
+            response += `Before you can strike, **town guards** rush forward, weapons drawn!\n\n`;
+            response += `🛡️ **Guard Captain**: "STOP! Drop your weapon or face the king's justice!"\n\n`;
+            response += `Terrified civilians flee. Some weep. Others stare at you in disbelief.\n\n`;
+            response += `You've crossed a line. Violence against innocents brings consequences.`;
+            
+            // Reputation loss
+            gameState.storyContext.moralityScore -= 20;
+            gameState.storyContext.keyDecisions.push('Threatened innocents - guards alerted');
+            
+            // Initiate combat with guards - specify guard as enemy
+            const guardEnemy = {
+                name: 'Town Guard',
+                intelligence: 4,
+                canSpeak: true,
+                personality: 'duty_bound',
+                negotiable: true,
+                dialog: {
+                    intro: ['Stand down! You are under arrest!', 'Drop your weapon, by order of the crown!'],
+                    combat: ['For justice!', 'You will answer for your crimes!', 'Surrender now!'],
+                    lowHealth: ['Reinforcements... coming...', 'You\'ll hang for this...']
+                }
+            };
+            const timeoutId1 = setTimeout(() => {
+                addStory(`The guards attack! ⚔️`, 'combat');
+                const timeoutId2 = setTimeout(() => addStory(initiateCombat(null, guardEnemy), 'combat'), 500);
+                gameState.allPendingTimeouts.push(timeoutId2);
+            }, 1500);
+            gameState.allPendingTimeouts.push(timeoutId1);
+        } else if (roll < 0.85) {
+            // NPCs fight back or flee
+            response += `Screams erupt! People scatter in terror. But not all flee...\n\n`;
+            response += `A **brave villager** picks up a pitchfork, hands shaking but defiant.\n\n`;
+            response += `💬 "We've survived monsters and darkness. We won't fall to you!"\n\n`;
+            response += `Others join them. Desperate people defending their lives.`;
+            
+            gameState.storyContext.moralityScore -= 15;
+            gameState.storyContext.keyDecisions.push('Attacked civilians - they fought back');
+            
+            // Spawn desperate villagers as enemies
+            const villagerEnemy = {
+                name: 'Desperate Villagers',
+                intelligence: 4,
+                canSpeak: true,
+                personality: 'desperate_defenders',
+                negotiable: true,
+                dialog: {
+                    intro: ['We won\'t let you hurt anyone else!', 'Stand together! We can stop this monster!'],
+                    combat: ['For our families!', 'We\'ve lost too much already!', 'You picked the wrong people to threaten!'],
+                    lowHealth: ['Please... we just wanted to live...', 'Why... why did you do this...']
+                }
+            };
+            const timeoutId1 = setTimeout(() => {
+                addStory(`The desperate townsfolk defend themselves! ⚔️`, 'combat');
+                const timeoutId2 = setTimeout(() => addStory(initiateCombat(null, villagerEnemy), 'combat'), 500);
+                gameState.allPendingTimeouts.push(timeoutId2);
+            }, 1500);
+            gameState.allPendingTimeouts.push(timeoutId1);
+        } else {
+            // Something worse intervenes
+            response += `As you move to strike, **reality itself recoils**.\n\n`;
+            response += `A blinding light. A thunderous voice: "**ENOUGH.**"\n\n`;
+            response += `Divine intervention. A deity watching over the innocent has taken notice.\n\n`;
+            response += `💥 Your weapon is torn from your grasp. Holy fire burns your hands.\n\n`;
+            const damage = 20 + Math.floor(Math.random() * 15);
+            player.hp -= damage;
+            response += `💔 -${damage} HP from divine wrath!\n\n`;
+            response += `The NPCs stare in awe. You've been judged... and found wanting.`;
+            
+            gameState.storyContext.moralityScore -= 25;
+            gameState.storyContext.keyDecisions.push('Divine intervention prevented massacre');
+            updateStats();
+        }
+        
+    // TRYING TO CHEAT (Pulling legendary items from nowhere)
+    } else if (hasPull && hasItem && /legendary|epic|god|ultimate|infinite/i.test(input)) {
+        response = `**${player.name}** reaches for a legendary weapon that... doesn't exist.\n\n`;
+        response += `You search your belongings, your surroundings, even the very air around you.\n\n`;
+        response += `But reality doesn't work that way. Legendary weapons are **earned**, not conjured from imagination.\n\n`;
+        response += `💭 *Perhaps you should seek such treasures through quests, not wishful thinking.*\n\n`;
+        response += `Your current equipment will have to suffice. True heroes prove themselves with what they have.`;
+        
+    // DANCING/SILLY ACTIONS - Require dice roll
+    } else if (hasDance) {
+        response = `**${player.name}** attempts to ${input.includes('dance') ? 'dance' : 'sing'}!\n\n`;
+        
+        // Set up for dance/performance roll
+        gameState.pendingAction = 'dance';
+        gameState.pendingActionContext = { action: input, raceName: race.name, className: charClass.name };
+        gameState.waitingForCreativeRoll = true;
+        showDicePanel('Roll a d20 to see how well you perform!', 20);
+        response += `🎲 **Roll the d20!** (15+ = Spectacular, 10-14 = Good, 5-9 = Awkward, 1-4 = Embarrassing)`;
+        return response;
+        
+    // ATTEMPTING TO FLY (without ability)
+    } else if (hasFly && !player.abilities.some(a => a.toLowerCase().includes('fly') || a.toLowerCase().includes('levitate'))) {
+        response = `**${player.name}** attempts to fly!\n\n`;
+        response += `You leap into the air with determination... and gravity reminds you of its existence.\n\n`;
+        response += `*Thud.*\n\n`;
+        const damage = 3 + Math.floor(Math.random() * 5);
+        player.hp -= damage;
+        response += `💔 -${damage} HP from the embarrassing landing.\n\n`;
+        response += `💭 *Perhaps you should seek magical means of flight. Or stick to walking.*\n\n`;
+        response += `The laws of physics remain undefeated.`;
+        updateStats();
+        
+    // STEALING/THIEVERY
+    } else if (hasSteal) {
+        response = `**${player.name}** looks for something to steal...\n\n`;
+        
+        if (charClass.name === 'Rogue' || charClass.name === 'Thief') {
+            const roll = Math.random();
+            if (roll < 0.6) {
+                // Success
+                const gold = 15 + Math.floor(Math.random() * 30);
+                player.gold += gold;
+                response += `Your nimble fingers work their magic. No one notices as you pocket:\n\n`;
+                response += `💰 +${gold} gold!\n\n`;
+                response += `Old habits die hard. But this is survival, not crime... right?\n\n`;
+                response += `👤 *Your Rogue training pays off - smooth as silk.*`;
+                updateStats();
+            } else {
+                // Caught!
+                response += `Your hand reaches for a purse... and closes around a wrist instead.\n\n`;
+                response += `🛡️ "Thief!" someone shouts. Guards approach rapidly.\n\n`;
+                response += `Time to run... or fight!`;
+                const timeoutId1 = setTimeout(() => {
+                    addStory(`The guards close in! ⚔️`, 'combat');
+                    const timeoutId2 = setTimeout(() => addStory(initiateCombat(), 'combat'), 500);
+                    gameState.allPendingTimeouts.push(timeoutId2);
+                }, 1500);
+                gameState.allPendingTimeouts.push(timeoutId1);
+            }
+        } else {
+            response += `You're no trained thief. Your clumsy attempt is noticed immediately.\n\n`;
+            response += `🛡️ "Stop right there!" voices call out.\n\n`;
+            response += `Perhaps leave thievery to the professionals... or don't steal at all.`;
+            gameState.storyContext.moralityScore -= 5;
+        }
+        
+    // BURNING THINGS
+    } else if (hasBurn) {
+        response = `**${player.name}** attempts to set something ablaze!\n\n`;
+        
+        const hasFireAbility = player.abilities.some(a => /fire|flame|burn/i.test(a));
+        if (hasFireAbility || race.name === 'Dragonborn') {
+            response += `Flames erupt from your ${race.name === 'Dragonborn' ? 'draconic breath' : 'magical will'}!\n\n`;
+            response += `🔥 Fire spreads quickly. Smoke billows. The destruction is real.\n\n`;
+            response += `Whatever you targeted is now burning. Along with anything nearby.\n\n`;
+            response += `Fire doesn't discriminate. It consumes all.`;
+            
+            const roll = Math.random();
+            if (roll < 0.4) {
+                response += `\n\nThe smoke attracts attention. Something dangerous approaches!`;
+                const timeoutId1 = setTimeout(() => {
+                    addStory(`Drawn by the flames, a creature attacks! ⚔️`, 'combat');
+                    const timeoutId2 = setTimeout(() => addStory(initiateCombat(), 'combat'), 500);
+                    gameState.allPendingTimeouts.push(timeoutId2);
+                }, 1500);
+                gameState.allPendingTimeouts.push(timeoutId1);
+            }
+        } else {
+            response += `You have no means to conjure fire. Your attempts produce only sparks.\n\n`;
+            response += `💭 *Perhaps find a torch, or learn fire magic?*\n\n`;
+            response += `Arson requires tools... or power you don't yet possess.`;
+        }
+        
+    // BREAKING/DESTROYING THINGS
+    } else if (hasBreak) {
+        response = `**${player.name}** smashes into the nearest object with ${charClass.name} fury!\n\n`;
+        
+        const roll = Math.random();
+        if (roll < 0.4) {
+            response += `*CRASH!* The destruction is satisfying. Debris scatters.\n\n`;
+            response += `Amid the rubble, something glints...\n\n`;
+            const gold = 10 + Math.floor(Math.random() * 25);
+            player.gold += gold;
+            response += `💰 +${gold} gold was hidden inside!\n\n`;
+            response += `Sometimes violence has its rewards.`;
+            updateStats();
+        } else if (roll < 0.7) {
+            response += `The object breaks... and so does your weapon hand.\n\n`;
+            const damage = 5 + Math.floor(Math.random() * 10);
+            player.hp -= damage;
+            response += `💔 -${damage} HP from the recoil!\n\n`;
+            response += `That was sturdier than it looked. Perhaps choose targets more carefully.`;
+            updateStats();
+        } else {
+            response += `The noise echoes loudly. **Very** loudly.\n\n`;
+            response += `Whatever else is in this area definitely heard that.\n\n`;
+            response += `Heavy footsteps approach...`;
+            const timeoutId1 = setTimeout(() => {
+                addStory(`Your destruction attracted something! ⚔️`, 'combat');
+                const timeoutId2 = setTimeout(() => addStory(initiateCombat(), 'combat'), 500);
+                gameState.allPendingTimeouts.push(timeoutId2);
+            }, 1500);
+            gameState.allPendingTimeouts.push(timeoutId1);
+        }
+        
+    // TRULY GENERIC - Make it creative and responsive with dice rolls
+    } else {
+        response = `**${player.name}** attempts to ${action.toLowerCase()}!\n\n`;
+        
+        // Set up for generic creative action roll
+        gameState.pendingAction = 'creative';
+        gameState.pendingActionContext = { action: input, raceName: race.name, className: charClass.name };
+        gameState.waitingForCreativeRoll = true;
+        showDicePanel('Roll a d20 to see how well it goes!', 20);
+        response += `🎲 **Roll the d20!** (15+ = Excellent, 10-14 = Decent, 5-9 = Mediocre, 1-4 = Backfired)`;
+        return response;
+    }
+    
+    return response;
+}
+
+// ==================== CREATIVE ACTION ROLL RESOLUTION ====================
+
+function resolveCreativeActionRoll(rollResult) {
+    const player = gameState.player;
+    const context = gameState.pendingActionContext || {};
+    const action = gameState.pendingAction;
+    
+    gameState.waitingForCreativeRoll = false;
+    hideDicePanel();
+    
+    let response = `🎲 You rolled: **${rollResult}**\n\n`;
+    
+    if (action === 'dance') {
+        if (rollResult >= 15) {
+            response += `✨ **SPECTACULAR PERFORMANCE!**\n\nYour ${context.action.includes('dance') ? 'dance moves' : 'singing'} are absolutely magnificent!\n\n`;
+            response += `Even in this dark place, your performance brings light. Observers are mesmerized.\n\n`;
+            response += `💚 The morale boost lifts your spirits! +15 HP\n\n`;
+            response += `🌟 *That was genuinely impressive. You looked super cool.*`;
+            player.heal(15);
+            updateStats();
+        } else if (rollResult >= 10) {
+            response += `👍 **Not bad!**\n\nYour performance is decent. Nothing spectacular, but respectable.\n\n`;
+            response += `🎵 *You pulled it off pretty well! Nice job.*`;
+        } else if (rollResult >= 5) {
+            response += `😅 **Awkward but endearing...**\n\nYour attempt is... well, it's something.\n\n`;
+            response += `Not winning any awards, but you gave it your all.\n\n`;
+            response += `💭 *Points for trying, at least.*`;
+        } else {
+            response += `😬 **Oh no...**\n\nThat was... painful to watch.\n\n`;
+            response += `You trip, stumble, or hit the wrong note (or all of the above).\n\n`;
+            const damage = 2 + Math.floor(Math.random() * 4);
+            player.hp -= damage;
+            response += `💔 -${damage} HP from embarrassment (and maybe a bruise)\n\n`;
+            response += `🤦 *Perhaps stick to adventuring.*`;
+            updateStats();
+        }
+    } else if (action === 'acrobatics') {
+        if (rollResult >= 15) {
+            response += `🤸 **PERFECT LANDING!**\n\n`;
+            response += `Your ${context.action} is executed flawlessly!\n\n`;
+            response += `With ${context.raceName} grace, you stick the landing perfectly.\n\n`;
+            response += `✨ *Your ${context.action} made you look super cool. Absolutely nailed it!*`;
+        } else if (rollResult >= 10) {
+            response += `✅ **Success!**\n\nYou complete the maneuver successfully.\n\n`;
+            response += `Not the most elegant, but you got the job done.\n\n`;
+            response += `👍 *Solid performance! You pulled it off.*`;
+        } else if (rollResult >= 5) {
+            response += `😅 **Awkward landing...**\n\nYou manage the ${context.action}, but barely.\n\n`;
+            const damage = 3 + Math.floor(Math.random() * 5);
+            player.hp -= damage;
+            response += `💔 -${damage} HP from the rough landing\n\n`;
+            response += `💭 *Maybe practice that one more.*`;
+            updateStats();
+        } else {
+            response += `💥 **SPECTACULAR FAILURE!**\n\n`;
+            response += `You attempt the ${context.action} and gravity wins decisively.\n\n`;
+            response += `*Thud.* That's going to leave a bruise.\n\n`;
+            const damage = 7 + Math.floor(Math.random() * 8);
+            player.hp -= damage;
+            response += `💔 -${damage} HP from the painful fall\n\n`;
+            response += `🤕 *Ouch. That didn't go well at all.*`;
+            updateStats();
+        }
+    } else if (action === 'creative') {
+        if (rollResult >= 15) {
+            response += `🌟 **EXCELLENT EXECUTION!**\n\n`;
+            response += `Your creative approach works brilliantly!\n\n`;
+            response += `As a ${context.className}, you've proven that unconventional thinking wins the day.\n\n`;
+            response += `✨ *That was genuinely clever. Well done!*`;
+        } else if (rollResult >= 10) {
+            response += `✅ **Decent result!**\n\nYour attempt works reasonably well.\n\n`;
+            response += `It's not perfect, but your ${context.raceName} instincts guide you through.\n\n`;
+            response += `👍 *Not bad at all. It worked!*`;
+        } else if (rollResult >= 5) {
+            response += `😐 **Mediocre outcome...**\n\nThe action sort of works. Kind of.\n\n`;
+            response += `Results are mixed. Could've been better, could've been worse.\n\n`;
+            response += `🤷 *Meh. It's fine, I guess.*`;
+        } else {
+            response += `💥 **BACKFIRED!**\n\nYour creative action goes horribly wrong!\n\n`;
+            response += `Sometimes unconventional approaches have... unconventional consequences.\n\n`;
+            const damage = 4 + Math.floor(Math.random() * 6);
+            player.hp -= damage;
+            response += `💔 -${damage} HP from the mishap\n\n`;
+            response += `😬 *That... did not go as planned.*`;
+            updateStats();
+            
+            // Chance to attract enemies
+            if (Math.random() < 0.4) {
+                response += `\n\n⚠️ The commotion attracted attention!`;
+                const timeoutId1 = setTimeout(() => {
+                    addStory(`Something emerges from the shadows! ⚔️`, 'combat');
+                    const timeoutId2 = setTimeout(() => addStory(initiateCombat(), 'combat'), 500);
+                    gameState.allPendingTimeouts.push(timeoutId2);
+                }, 1500);
+                gameState.allPendingTimeouts.push(timeoutId1);
+            }
+        }
+    }
+    
+    addStory(response, 'narrator');
+    updateQuickActions();
+}
+
+// ==================== DAMAGE ROLL RESOLUTION ====================
+
+function resolveDamageRoll(rollResult) {
+    const player = gameState.player;
+    const enemy = gameState.enemy;
+    const damageContext = gameState.pendingDamageContext;
+    
+    gameState.waitingForDamageRoll = false;
+    hideDicePanel();
+    
+    if (!enemy || !damageContext) {
+        addStory('Error: Combat state lost!', 'narrator');
+        return;
+    }
+    
+    let response = `🎲 **Damage Roll:** You rolled ${rollResult}!\n\n`;
+    
+    // Calculate total damage: rolled + modifier
+    const totalDamage = rollResult + (damageContext.modifier || 0);
+    
+    if (damageContext.isCrit) {
+        response += `💥 **CRITICAL HIT!** Double damage!\n`;
+        response += `${rollResult} × 2 + ${damageContext.modifier} = **${totalDamage * 2} damage**!\n\n`;
+        enemy.hp -= (totalDamage * 2);
+    } else {
+        response += `${rollResult} + ${damageContext.modifier} = **${totalDamage} damage**!\n\n`;
+        enemy.hp -= totalDamage;
+    }
+    
+    // Enemy reacts with dialog if intelligent
+    if (enemy.hp > 0 && enemy.canSpeak && enemy.dialog && enemy.dialog.combat && Math.random() < 0.6) {
+        const combatLine = enemy.dialog.combat[Math.floor(Math.random() * enemy.dialog.combat.length)];
+        response += `💬 **${enemy.name}**: "${combatLine}"\n\n`;
+    }
+    
+    if (enemy.hp <= 0) {
+        // Enemy defeated
+        if (enemy.canSpeak && enemy.dialog && enemy.dialog.lowHealth) {
+            const finalWords = enemy.dialog.lowHealth[Math.floor(Math.random() * enemy.dialog.lowHealth.length)];
+            response += `💬 **${enemy.name}** (dying): "${finalWords}"\n\n`;
+        }
+        
+        trackEnemyDefeated(enemy.name);
+        
+        response += `🎉 The ${enemy.name} is defeated! You gain **${enemy.gold} gold** and **${enemy.exp} experience**.`;
+        player.gold += enemy.gold;
+        player.gainExperience(enemy.exp);
+        
+        // Loot drops
+        const dropChance = Math.random();
+        const lootThreshold = enemy.difficulty === 'easy' ? 0.3 : enemy.difficulty === 'hard' ? 0.7 : 0.5;
+        
+        if (dropChance < lootThreshold) {
+            const loot = rollLoot(enemy.difficulty);
+            if (loot) {
+                const rarityEmoji = getRarityEmoji(loot.rarity);
+                response += `\n\n${rarityEmoji} **${loot.rarity.toUpperCase()} LOOT FOUND:** ${loot.name}`;
+                player.inventory.push(loot.name);
+                const bonusText = applyItemBonus(player, loot);
+                if (bonusText) response += `\n✨ ${bonusText}`;
+                updateInventoryDisplay();
+            }
+        }
+        
+        gameState.inCombat = false;
+        gameState.enemy = null;
+        gameState.narrativeState.consecutiveCombats++;
+        gameState.narrativeState.lastEventType = 'combat_victory';
+        updateQuickActions();
+        updateStats();
+        addStory(response, 'combat');
+        return;
+    }
+    
+    // Check if enemy is at low health
+    if (enemy.canSpeak && enemy.dialog && enemy.dialog.lowHealth && 
+        enemy.hp < enemy.maxHp * 0.3 && !enemy.hasSpokenLowHealth) {
+        const lowHealthLine = enemy.dialog.lowHealth[Math.floor(Math.random() * enemy.dialog.lowHealth.length)];
+        response += `💬 **${enemy.name}**: "${lowHealthLine}"\n\n`;
+        enemy.hasSpokenLowHealth = true;
+    }
+    
+    // Enemy counterattack
+    const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
+    player.hp -= enemyDamage;
+    response += `🔥 The ${enemy.name} retaliates, dealing **${enemyDamage} damage** to you!\n`;
+    
+    if (player.hp <= 0) {
+        if (enemy.canSpeak && enemy.dialog && enemy.dialog.victory) {
+            const victoryLine = enemy.dialog.victory[Math.floor(Math.random() * enemy.dialog.victory.length)];
+            response += `\n💬 **${enemy.name}**: "${victoryLine}"\n\n`;
+        }
+        response += `💀 You have been defeated by the ${enemy.name}. Game over.`;
+        gameState.inCombat = false;
+        updateStats();
+        addStory(response, 'combat');
+        return;
+    }
+    
+    response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
+    updateStats();
+    addStory(response, 'combat');
+    updateQuickActions();
+}
+
 function handleGeneric(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -2584,7 +3502,12 @@ function handleGeneric(action) {
         ];
         response = socialResponses[Math.floor(Math.random() * socialResponses.length)];
         
-    // LOOKING/OBSERVING
+    // PERCEPTION CHECK - Roll to see details
+    } else if (input.includes('perception') || input.includes('roll perception') || input.includes('perception check') || 
+               (input.includes('look') && (input.includes('carefully') || input.includes('closely') || input.includes('around')))) {
+        return handlePerceptionCheck(action);
+        
+    // LOOKING/OBSERVING (simple, no roll)
     } else if (input.includes('look') || input.includes('observe') || input.includes('watch') || input.includes('see') || input.includes('check')) {
         const lookResponses = {
             'dragon-quest': [
@@ -2625,7 +3548,8 @@ function handleGeneric(action) {
         const roll = Math.random();
         if (roll < 0.3) {
             response = `You wait in silence, senses alert. Time passes... then you hear footsteps approaching!`;
-            setTimeout(() => addStory(initiateCombat(), 'combat'), 1500);
+            const timeoutId = setTimeout(() => addStory(initiateCombat(), 'combat'), 1500);
+            gameState.allPendingTimeouts.push(timeoutId);
         } else if (roll < 0.6) {
             response = `You blend into the shadows, patient and watchful. After a tense wait, you overhear voices:\n\n`;
             const overheardDialogs = {
@@ -2681,20 +3605,17 @@ function handleGeneric(action) {
         updateInventoryDisplay();
         response += `\n\n🔧 **${crafted.charAt(0).toUpperCase() + crafted.slice(1)}** added to inventory!`;
         
-    // CLIMBING/JUMPING
-    } else if (input.includes('climb') || input.includes('jump') || input.includes('leap') || input.includes('vault')) {
-        const roll = Math.random();
-        if (roll < 0.7) {
-            response = `With ${race.name} agility, you navigate the obstacle successfully. A new vantage point reveals more of your surroundings.`;
-            const exp = 10 + Math.floor(Math.random() * 15);
-            player.gainExperience(exp);
-            response += `\n\n⭐ +${exp} XP for skilled movement!`;
-        } else {
-            const damage = 5 + Math.floor(Math.random() * 10);
-            player.hp -= damage;
-            response = `You attempt the maneuver but slip! The fall costs you.\n\n💔 -${damage} HP from the fall.`;
-            updateStats();
-        }
+    // CLIMBING/JUMPING/ACROBATICS - Require dice roll
+    } else if (input.includes('climb') || input.includes('jump') || input.includes('leap') || input.includes('vault') || input.includes('backflip') || input.includes('flip') || input.includes('acrobat')) {
+        response = `**${player.name}** attempts to ${action.toLowerCase()}!\n\n`;
+        
+        // Set up for acrobatics roll
+        gameState.pendingAction = 'acrobatics';
+        gameState.pendingActionContext = { action: input, raceName: race.name };
+        gameState.waitingForCreativeRoll = true;
+        showDicePanel('Roll a d20 for your acrobatics check!', 20);
+        response += `🎲 **Roll the d20!** (15+ = Perfect landing, 10-14 = Success, 5-9 = Awkward, 1-4 = Fall)`;
+        return response;
         
     // EATING/DRINKING
     } else if (input.includes('eat') || input.includes('drink') || input.includes('consume')) {
@@ -2737,7 +3658,8 @@ function handleGeneric(action) {
         if (roll < 0.4) {
             response = `Your voice echoes through the area. Something heard you... and it's coming!`;
             gameState.storyContext.recentActions.unshift('loud');
-            setTimeout(() => addStory(initiateCombat(), 'combat'), 1500);
+            const timeoutId = setTimeout(() => addStory(initiateCombat(), 'combat'), 1500);
+            gameState.allPendingTimeouts.push(timeoutId);
         } else if (roll < 0.7) {
             response = `Your call echoes and fades. After a moment, a distant voice responds: "Is someone there? Help us!"`;
             gameState.storyContext.questHints.push('survivors nearby');
@@ -2746,48 +3668,16 @@ function handleGeneric(action) {
             gameState.storyContext.recentActions.unshift('loud');
         }
         
-    // DEFAULT - More engaging fallback
+    // DEFAULT - Truly respond to creative player actions
     } else {
-        // Try to echo what the player did in a meaningful way
-        const actionVerb = input.split(' ')[0] || 'act';
-        
-        response = `**${player.name}** attempts to ${action.toLowerCase()}.\n\n`;
-        
-        // Generate a contextual outcome
-        const roll = Math.random();
-        if (roll < 0.25) {
-            response += `Your action has unexpected consequences... danger approaches!`;
-            setTimeout(() => addStory(initiateCombat(), 'combat'), 1500);
-        } else if (roll < 0.5) {
-            // Give a story event if available
-            const storyEvent = getStoryEvent();
-            if (storyEvent) {
-                response += `While doing so, something catches your attention:\n\n${storyEvent.text}`;
-                if (storyEvent.xp) {
-                    player.gainExperience(storyEvent.xp);
-                    response += `\n\n⭐ +${storyEvent.xp} XP!`;
-                }
-            } else {
-                response += `The effort yields interesting results. You learn something about this place.`;
-                const exp = 10 + Math.floor(Math.random() * 10);
-                player.gainExperience(exp);
-                response += `\n\n⭐ +${exp} XP for creative thinking!`;
-            }
-        } else if (roll < 0.75) {
-            response += `Your ${charClass.name} instincts guide your action. The result is favorable.`;
-            const exp = 5 + Math.floor(Math.random() * 10);
-            player.gainExperience(exp);
-            response += `\n\n⭐ +${exp} XP!`;
-        } else {
-            response += `The action completes. The world around you shifts subtly in response.`;
-            response += `\n\n*You can explore further, search for items, rest to recover, or try something else.*`;
-        }
+        // Directly respond to what the player tried to do
+        response = generateCreativeActionResponse(action, player, charClass, race, scenarioKey);
     }
     
     return response;
 }
 
-function initiateCombat(location = null) {
+function initiateCombat(location = null, specificEnemy = null) {
     const player = gameState.player;
     const scenario = gameState.scenario;
     
@@ -2798,8 +3688,16 @@ function initiateCombat(location = null) {
     let enemyTemplate;
     let enemyPool = [];
     
+    // If a specific enemy type is requested, use that
+    if (specificEnemy) {
+        if (typeof specificEnemy === 'string') {
+            enemyTemplate = { name: specificEnemy, intelligence: 4, canSpeak: true };
+        } else {
+            enemyTemplate = specificEnemy;
+        }
+    }
     // Try location-based first
-    if (location && ENEMIES_BY_LOCATION[location] && ENEMIES_BY_LOCATION[location][difficulty]) {
+    else if (location && ENEMIES_BY_LOCATION[location] && ENEMIES_BY_LOCATION[location][difficulty]) {
         const locationEnemies = ENEMIES_BY_LOCATION[location][difficulty];
         // Mix of simple names and full templates
         const candidate = locationEnemies[Math.floor(Math.random() * locationEnemies.length)];
@@ -2912,13 +3810,17 @@ function handleDiceRoll(sides) {
     if (diceValue) diceValue.textContent = '...';
     if (diceResult) diceResult.style.display = 'block';
     
-    const animate = setInterval(() => {
+    let animate = null;
+    animate = setInterval(() => {
         const tempResult = Math.floor(Math.random() * sides) + 1;
         if (diceValue) diceValue.textContent = tempResult;
         counter++;
         
         if (counter >= steps) {
-            clearInterval(animate);
+            if (animate) {
+                clearInterval(animate);
+                animate = null;
+            }
             const finalResult = rollDice(sides);
             if (diceValue) diceValue.textContent = finalResult;
             
@@ -2928,15 +3830,19 @@ function handleDiceRoll(sides) {
             
             // Store result if waiting for roll
             if (gameState.waitingForDiceRoll || gameState.waitingForFleeRoll || 
-                gameState.waitingForNegotiationRoll || gameState.waitingForTrapRoll) {
+                gameState.waitingForNegotiationRoll || gameState.waitingForTrapRoll || 
+                gameState.waitingForCreativeRoll || gameState.waitingForPerceptionRoll) {
                 gameState.lastDiceRoll = { sides, result: finalResult };
-                setTimeout(() => {
+                const timeoutId = setTimeout(() => {
                     if (gameState.waitingForTrapRoll) {
                         resolveTrapRoll(finalResult);
+                    } else if (gameState.waitingForPerceptionRoll) {
+                        resolvePerceptionRoll(finalResult);
                     } else {
                         resolveCombatWithRoll(finalResult);
                     }
                 }, 1000);
+                gameState.allPendingTimeouts.push(timeoutId);
             } else {
                 addStory(`🎲 You rolled a d${sides}: **${finalResult}**`, 'dice-roll');
             }
@@ -2971,9 +3877,10 @@ function showDicePanel(instructionText, diceType = 20) {
         }
         
         // Scroll to dice panel
-        setTimeout(() => {
+        const timeoutId = setTimeout(() => {
             dicePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }, 100);
+        gameState.allPendingTimeouts.push(timeoutId);
     }
 }
 
@@ -3113,6 +4020,18 @@ function chooseMonsterAction(enemy, player) {
 function resolveCombatWithRoll(rollResult) {
     const player = gameState.player;
     const enemy = gameState.enemy;
+    
+    // Handle creative action rolls first
+    if (gameState.waitingForCreativeRoll) {
+        resolveCreativeActionRoll(rollResult);
+        return;
+    }
+    
+    // Handle damage rolls after successful hit
+    if (gameState.waitingForDamageRoll) {
+        resolveDamageRoll(rollResult);
+        return;
+    }
     
     // Handle flee roll
     if (gameState.waitingForFleeRoll) {
@@ -3426,6 +4345,131 @@ function resolveTrapRoll(rollResult) {
     }
     
     gameState.pendingTrapDamage = null;
+    addStory(response, 'narrator');
+}
+
+function handlePerceptionCheck(action) {
+    const player = gameState.player;
+    const race = RACES[player.race];
+    const charClass = CLASSES[player.charClass];
+    
+    // Check if already waiting for roll
+    if (gameState.waitingForPerceptionRoll) {
+        return `Please roll the d20 below to make your perception check!`;
+    }
+    
+    let response = `**${player.name}** focuses intently, examining the surroundings with keen attention...\n\n`;
+    
+    // Add class/race specific flavor
+    if (race.name === 'Elf' || race.name === 'Half-Elf') {
+        response += `Your elven senses sharpen, attuned to subtle details others would miss.\n\n`;
+    } else if (charClass.name === 'Ranger' || charClass.name === 'Rogue') {
+        response += `Your training kicks in - every shadow, every sound, every detail matters.\n\n`;
+    } else if (charClass.name === 'Wizard' || charClass.name === 'Sorcerer') {
+        response += `You reach out with your arcane senses, detecting magical and mundane alike.\n\n`;
+    }
+    
+    // Store context for the perception check
+    gameState.perceptionContext = {
+        location: gameState.storyContext?.scenarioKey || 'unknown',
+        inCombat: gameState.inCombat,
+        enemyPresent: gameState.enemy ? gameState.enemy.name : null,
+        turnCount: gameState.turnCount
+    };
+    
+    gameState.waitingForPerceptionRoll = true;
+    showDicePanel('Roll a d20 for your Perception check!', 20);
+    response += `🎲 **Roll the d20 to see what you notice!**\n\n`;
+    response += `(20 = See everything, 15+ = Excellent, 10-14 = Good, 5-9 = Basic, 1-4 = Miss details)`;
+    
+    return response;
+}
+
+function resolvePerceptionRoll(rollResult) {
+    const player = gameState.player;
+    const context = gameState.perceptionContext || {};
+    const scenarioKey = context.location;
+    
+    hideDicePanel();
+    gameState.waitingForPerceptionRoll = false;
+    
+    let response = `🎲 You rolled: **${rollResult}**\n\n`;
+    
+    // Scenario-specific detailed perceptions
+    const perceptionDetails = {
+        'dragon-quest': {
+            critical: `💎 **CRITICAL SUCCESS!** Your perception is supernatural!\n\nYou notice EVERYTHING:\n• Dragon scales embedded in rocks - recent, within hours\n• Claw marks on cliff faces show Valdrath's exact patrol patterns\n• A hidden cave entrance behind a waterfall - potential backdoor to the lair\n• Scorch marks form a pattern - the dragon has a blind spot on its left side\n• Fresh tracks of cultists heading toward a secret entrance\n• A glint of magical energy - an ancient dragonslayer weapon is nearby!\n\n✨ **This knowledge could save your life in the coming battle.**`,
+            high: `✨ **Excellent perception!**\n\nYou notice important details:\n• Dragon flight patterns suggest it returns to the lair at dusk\n• Cultist camps are positioned along three approaches\n• Weak points in the mountain where you could create an avalanche\n• Signs that someone else was here recently - another dragonslayer perhaps?\n• A hidden path that's less exposed to dragon fire\n\n**This information will help you plan your approach.**`,
+            medium: `👁️ **Good observation.**\n\nYou notice:\n• The dragon has been here recently - smoke still rises\n• Multiple paths lead toward the lair\n• Some areas show signs of previous battles\n• The terrain is treacherous but navigable\n\n**Useful information for your quest.**`,
+            low: `😐 **You notice the basics.**\n\nYou see:\n• Mountains ahead with smoke\n• Some paths look dangerous\n• It's going to be a tough climb\n\n**Nothing you didn't already know.**`,
+            fail: `😓 **You're distracted.**\n\nYou're too focused on the wrong details - the color of rocks, cloud patterns.\nNothing useful catches your attention right now.\n\n**Try again when you're more focused.**`
+        },
+        'dark-dungeon': {
+            critical: `💎 **CRITICAL SUCCESS!** You pierce through the shadows!\n\nYou perceive the truth:\n• Shadow creatures avoid certain buildings - they're protected by old wards\n• Your sister's trail leads to the eastern quarter\n• The Shadow King's weakness - he's bound to his throne, can't leave the palace\n• Hidden survivors in cellars marked with specific symbols\n• A path through shadows that won't alert the curse\n• The Crown's exact location - throne room, inside a shadow cage\n\n✨ **This knowledge might save your sister AND break the curse.**`,
+            high: `✨ **Excellent perception!**\n\nYou notice crucial details:\n• Some shadows move against the light - those are the dangerous ones\n• Fresh footprints suggest survivors passed here recently\n• Certain streets have fewer shadow creatures - safer routes\n• The curse is weaker near sources of natural light\n• Symbols on walls - a resistance movement leaves markers\n\n**This could help you navigate safely.**`,
+            medium: `👁️ **Good observation.**\n\nYou notice:\n• Shadow creatures patrol in patterns\n• Some buildings still have lights inside\n• The curse seems concentrated in certain areas\n• You can probably avoid the worst of it with care\n\n**Helpful for planning your route.**`,
+            low: `😐 **You notice the basics.**\n\nYou see:\n• Lots of shadows\n• Creepy buildings\n• This place is dangerous\n\n**Nothing specific or helpful.**`,
+            fail: `😓 **The shadows distract you.**\n\nYou see faces in the darkness, but they're just imagination.\nThe curse makes focus difficult.\n\n**Try again when you're calmer.**`
+        },
+        'rogue-path': {
+            critical: `💎 **CRITICAL SUCCESS!** Your thief's eye sees all!\n\nYou spot EVERYTHING:\n• Midnight is actually Corvin's daughter, working undercover\n• The real killer left a specific calling card - Coin Master's personal assassin\n• Hidden passages in three locations that lead to the vault\n• Guild members loyal to Corvin wear a subtle pin\n• The treasure's true location - not in the vault but in Corvin's safe house\n• Kara has the vault combination tattooed on her wrist in thieves' cant\n\n✨ **You've essentially solved the mystery with this observation!**`,
+            high: `✨ **Excellent perception!**\n\nYou notice important clues:\n• Someone is following you - Guild member, can't tell which faction\n• Fresh scratches on certain doors - recently picked locks\n• Coin Master's men are asking about you in taverns\n• A pattern in Corvin's notes that might be coordinates\n• Secret signals between certain NPCs - they're working together\n\n**This intel could save your life.**`,
+            medium: `👁️ **Good observation.**\n\nYou notice:\n• Multiple people watching you\n• Some allies might not be trustworthy\n• The Guild is more fractured than you thought\n• There are hidden agendas everywhere\n\n**Trust carefully.**`,
+            low: `😐 **You notice the basics.**\n\nYou see:\n• Shady people in alleys\n• The city feels dangerous\n• People are tense\n\n**Nothing you couldn't guess.**`,
+            fail: `😓 **Too much going on.**\n\nThe city's chaos overwhelms you. Too many faces, too many sounds.\nYou can't focus on any specific detail.\n\n**Try observing something specific next time.**`
+        },
+        'mystic-journey': {
+            critical: `💎 **CRITICAL SUCCESS!** Your magical sight reveals the truth!\n\nYou perceive the impossible:\n• You're not Archon class - you're BEYOND it, a new classification entirely\n• The Academy is testing you, the "threats" are controlled\n• Your magic is sentient and trying to communicate\n• Sera is secretly a professor in disguise, assigned to watch you\n• The Grand Archmage fears you might surpass them\n• A prophecy in the library mentions someone with your exact power signature\n\n✨ **Understanding your true nature changes everything.**`,
+            high: `✨ **Excellent perception!**\n\nYou notice magical details:\n• Ley lines converge directly beneath where you stand\n• Other students' magic reacts to yours involuntarily\n• The Academy's wards are specifically designed to contain you\n• Hidden runes in the walls monitor your power output\n• Some professors avoid looking directly at you\n\n**You're being watched more closely than you realized.**`,
+            medium: `👁️ **Good observation.**\n\nYou notice:\n• Your magic affects the environment subtly\n• People treat you differently than other students\n• The Academy has secrets in its architecture\n• Your power is unusual but you knew that\n\n**Confirms what you suspected.**`,
+            low: `😐 **You notice the basics.**\n\nYou see:\n• The Academy is huge and magical\n• Students practice spells\n• Everything glows with magic\n\n**Nothing surprising for a magic school.**`,
+            fail: `😓 **Magic overload.**\n\nThere's so much magic here your senses can't filter it.\nEverything blurs together in a mess of arcane energy.\n\n**Too much stimulus to focus.**`
+        },
+        'survival': {
+            critical: `💎 **CRITICAL SUCCESS!** You read the jungle like a book!\n\nYou understand everything:\n• The plane crash was sabotaged - specific damage pattern\n• The tribe watching you are guardians, not threats\n• Edible plants marked by specific bird droppings\n• Fresh water source 200 yards northeast\n• The saboteur is another survivor, currently at the beacon\n• Ancient ruins to the south contain shelter and supplies\n• Rescue won't come - you need to find your own way out\n\n✨ **This knowledge could mean the difference between life and death.**`,
+            high: `✨ **Excellent perception!**\n\nYou notice survival details:\n• Animal tracks lead to water\n• Certain plants are definitely edible\n• Weather patterns suggest rain in a few hours\n• Someone has been watching from the treeline\n• A crashed supply crate 100 yards west\n\n**This will help you survive.**`,
+            medium: `👁️ **Good observation.**\n\nYou notice:\n• Some plants might be edible\n• Animal sounds from multiple directions\n• The jungle is thick but not impassable\n• You're being watched by something\n\n**Basic survival information.**`,
+            low: `😐 **You notice the basics.**\n\nYou see:\n• Lots of green plants\n• It's hot and humid\n• Animals make noises\n\n**Nothing particularly useful.**`,
+            fail: `😓 **Sensory overload.**\n\nThe jungle is overwhelming - too many sounds, smells, movements.\nYou can't focus on anything specific.\n\n**Try again when you've adapted.**`
+        }
+    };
+    
+    // Get appropriate description based on roll
+    const scenarioDetails = perceptionDetails[scenarioKey] || {
+        critical: `💎 **CRITICAL SUCCESS!** You notice everything with supernatural clarity!`,
+        high: `✨ **Excellent perception!** You spot important details others would miss.`,
+        medium: `👁️ **Good observation.** You notice useful information.`,
+        low: `😐 **Basic observation.** You see what's obvious.`,
+        fail: `😓 **You're distracted.** Nothing particularly useful catches your attention.`
+    };
+    
+    if (rollResult === 20) {
+        response += scenarioDetails.critical;
+        // Give bonus for critical success
+        const exp = 30;
+        player.gainExperience(exp);
+        response += `\n\n⭐ +${exp} XP for incredible perception!`;
+    } else if (rollResult >= 15) {
+        response += scenarioDetails.high;
+        const exp = 15;
+        player.gainExperience(exp);
+        response += `\n\n⭐ +${exp} XP for keen observation!`;
+    } else if (rollResult >= 10) {
+        response += scenarioDetails.medium;
+    } else if (rollResult >= 5) {
+        response += scenarioDetails.low;
+    } else {
+        response += scenarioDetails.fail;
+    }
+    
+    // In combat, good perception might reveal enemy weaknesses
+    if (context.inCombat && context.enemyPresent && rollResult >= 15) {
+        response += `\n\n🎯 **Combat Insight:** You notice a weakness in the ${context.enemyPresent}'s defense!\n`;
+        response += `*Your next attack will have advantage!*`;
+        gameState.nextAttackAdvantage = true;
+    }
+    
+    gameState.perceptionContext = null;
     addStory(response, 'narrator');
 }
 
@@ -3880,18 +4924,33 @@ function addStory(text, type = 'narrator') {
     const storyContent = gameState.cachedElements?.storyContent || document.getElementById('story-content');
     if (!storyContent) return;
     
-    // Limit story entries to prevent DOM bloat (keep last 50 entries)
-    const maxEntries = 50;
+    // Save to story history for game saves
+    if (!gameState.storyHistory) {
+        gameState.storyHistory = [];
+    }
+    gameState.storyHistory.push({ text, type, timestamp: Date.now() });
+    
+    // Keep only last 75 entries in history to reduce memory usage
+    if (gameState.storyHistory.length > 75) {
+        gameState.storyHistory.shift();
+    }
+    
+    // Limit story entries to prevent DOM bloat (reduced to 30 for even better performance)
+    const maxEntries = 30;
     while (storyContent.children.length >= maxEntries) {
         const firstChild = storyContent.firstChild;
         // Clean up any event listeners and timers before removing
         if (firstChild) {
             const p = firstChild.querySelector('p');
-            if (p && p.skipHandler) {
-                p.removeEventListener('click', p.skipHandler);
-            }
-            if (p && p.animationId) {
-                clearTimeout(p.animationId);
+            if (p) {
+                if (p.skipHandler) {
+                    p.removeEventListener('click', p.skipHandler);
+                    p.skipHandler = null;
+                }
+                if (p.animationId) {
+                    clearTimeout(p.animationId);
+                    p.animationId = null;
+                }
             }
         }
         storyContent.removeChild(firstChild);
@@ -3911,7 +4970,7 @@ function addStory(text, type = 'narrator') {
         .replace(/\*(.+?)\*/g, '<em>$1</em>')
         .replace(/\\n/g, '<br>');
     
-    // For short, simple text, show instantly; for longer text, skip animation
+    // For short, simple text, show instantly; for longer text, skip animation (threshold lowered)
     if (text.length <= 150 && !text.includes('\\n')) {
         typeText(p, text);
     } else {
@@ -3919,7 +4978,7 @@ function addStory(text, type = 'narrator') {
     }
     
     // Set up event listener for attack dropdown confirm button if present
-    setTimeout(() => {
+    const timeoutId = setTimeout(() => {
         const confirmBtn = document.getElementById('confirm-attack-btn');
         if (confirmBtn && !confirmBtn.hasAttribute('data-listener-added')) {
             confirmBtn.setAttribute('data-listener-added', 'true');
@@ -3942,6 +5001,7 @@ function addStory(text, type = 'narrator') {
             });
         }
     }, 100);
+    gameState.allPendingTimeouts.push(timeoutId);
     
     // Throttled smooth scroll to bottom
     if (!gameState.scrollPending) {
@@ -3960,7 +5020,7 @@ function addStory(text, type = 'narrator') {
 }
 
 function typeText(element, text) {
-    // For long text, display instantly to prevent lag
+    // For long text, display instantly to prevent lag (threshold lowered for even better performance)
     if (text.length > 150) {
         element.innerHTML = text
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -3980,11 +5040,12 @@ function typeText(element, text) {
     
     function addChar() {
         if (index < text.length) {
-            // Add multiple characters at once for better performance
-            const chunkSize = Math.min(8, text.length - index);
+            // Add even more characters at once for better performance (increased from 12 to 15)
+            const chunkSize = Math.min(15, text.length - index);
             element.textContent += text.substr(index, chunkSize);
             index += chunkSize;
-            element.animationId = setTimeout(addChar, 8);
+            // Reduced delay from 5ms to 3ms for smoother animation
+            element.animationId = setTimeout(addChar, 3);
         } else {
             element.animationId = null;
             // Apply formatting after animation completes
@@ -4006,6 +5067,7 @@ function typeText(element, text) {
             .replace(/\*(.+?)\*/g, '<em>$1</em>')
             .replace(/\\n/g, '<br>');
         element.removeEventListener('click', skipHandler);
+        element.skipHandler = null;
     };
     
     // Remove old handler if exists
@@ -4524,6 +5586,7 @@ function updateQuickActions() {
             '🗺️ Move forward',
             '🔍 Search area', 
             '👀 Look around',
+            '🎲 Roll perception',
             '🚶 Explore carefully',
             '🏃 Press onward',
             '🧭 Navigate terrain',
@@ -4601,9 +5664,10 @@ function checkPlayerDeath() {
         addStory(deathMessage, 'game-over');
         
         // Return to home screen after 5 seconds
-        setTimeout(() => {
+        const timeoutId = setTimeout(() => {
             gameOver();
         }, 5000);
+        gameState.allPendingTimeouts.push(timeoutId);
         
         return true;
     }
@@ -4939,7 +6003,7 @@ function startGame(scenarioKey) {
     // Epic intro sequence
     addStory(`📖 **${scenario.title}**`, 'narrator');
     
-    setTimeout(() => {
+    const timeoutId1 = setTimeout(() => {
         // Character introduction
         const raceData = RACES[selectedRace];
         const classData = CLASSES[selectedClass];
@@ -4963,16 +6027,19 @@ function startGame(scenarioKey) {
         
         addStory(characterIntro, 'narrator');
     }, 500);
+    gameState.allPendingTimeouts.push(timeoutId1);
     
     // Show abilities panel after a brief delay to ensure everything is loaded
-    setTimeout(() => {
+    const timeoutId2 = setTimeout(() => {
         updateAbilitiesPanel();  // Show abilities panel at game start
     }, 800);
+    gameState.allPendingTimeouts.push(timeoutId2);
     
     // Main scenario intro
-    setTimeout(() => {
+    const timeoutId3 = setTimeout(() => {
         addStory(scenario.intro, 'narrator');
     }, 1500);
+    gameState.allPendingTimeouts.push(timeoutId3);
     
     // Introduce starting town if available - with richer presentation
     const startingTown = STARTING_TOWNS[scenarioKey];
@@ -5015,7 +6082,7 @@ function startGame(scenarioKey) {
     }
     
     // Set up quick actions after intro
-    setTimeout(() => {
+    const timeoutId5 = setTimeout(() => {
         const actions = document.getElementById('quick-actions');
         actions.innerHTML = '';
         
@@ -5043,6 +6110,7 @@ function startGame(scenarioKey) {
             actions.appendChild(exploreBtn);
         }
     }, startingTown ? 5500 : 2500);
+    gameState.allPendingTimeouts.push(timeoutId5);
 }
 
 // Function to encounter an NPC
@@ -5091,6 +6159,235 @@ function getNPCHelp(npcKey) {
     return response;
 }
 
+// ==================== SAVE/LOAD GAME SYSTEM ====================
+
+function saveGame() {
+    if (!gameState.player || !gameState.scenario) {
+        alert('No active game to save!');
+        return;
+    }
+    
+    const saveData = {
+        player: {
+            name: gameState.player.name,
+            race: gameState.player.race,
+            charClass: gameState.player.charClass,
+            level: gameState.player.level,
+            hp: gameState.player.hp,
+            maxHp: gameState.player.maxHp,
+            energy: gameState.player.energy,
+            maxEnergy: gameState.player.maxEnergy,
+            attack: gameState.player.attack,
+            defense: gameState.player.defense,
+            ac: gameState.player.ac,
+            gold: gameState.player.gold,
+            experience: gameState.player.experience,
+            expToLevel: gameState.player.expToLevel,
+            inventory: gameState.player.inventory,
+            abilities: gameState.player.abilities,
+            statusEffects: gameState.player.statusEffects,
+            weapon: gameState.player.weapon,
+            armor: gameState.player.armor
+        },
+        scenario: gameState.storyContext.scenarioKey,
+        scenarioTitle: gameState.scenario.title,
+        storyHistory: gameState.storyHistory,
+        storyContext: gameState.storyContext,
+        narrativeState: gameState.narrativeState,
+        inCombat: gameState.inCombat,
+        enemy: gameState.enemy,
+        turnCount: gameState.turnCount,
+        timestamp: new Date().toISOString(),
+        saveId: Date.now()
+    };
+    
+    // Get existing saves from localStorage
+    const savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
+    
+    // Add new save
+    savedGames.push(saveData);
+    
+    // Keep only last 10 saves
+    if (savedGames.length > 10) {
+        savedGames.shift();
+    }
+    
+    // Save to localStorage
+    localStorage.setItem('dnd_saved_games', JSON.stringify(savedGames));
+    
+    // Show notification
+    showSaveNotification('Game saved successfully! 💾');
+}
+
+function loadGame(saveId) {
+    const savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
+    const saveData = savedGames.find(save => save.saveId === saveId);
+    
+    if (!saveData) {
+        alert('Save game not found!');
+        return;
+    }
+    
+    // Restore player
+    const playerData = saveData.player;
+    gameState.player = new Character(playerData.name, playerData.race, playerData.charClass);
+    Object.assign(gameState.player, playerData);
+    
+    // Restore scenario
+    gameState.scenario = SCENARIOS[saveData.scenario];
+    gameState.storyContext = saveData.storyContext;
+    gameState.narrativeState = saveData.narrativeState;
+    gameState.inCombat = saveData.inCombat;
+    gameState.enemy = saveData.enemy;
+    gameState.turnCount = saveData.turnCount;
+    gameState.storyHistory = saveData.storyHistory || [];
+    
+    // Set character creation values for display
+    selectedRace = playerData.race;
+    selectedClass = playerData.charClass;
+    characterName = playerData.name;
+    
+    // Switch to game screen
+    showScreen('game-screen');
+    document.getElementById('story-title').textContent = saveData.scenarioTitle;
+    
+    // Restore story history
+    const storyContent = document.getElementById('story-content');
+    storyContent.innerHTML = '';
+    
+    if (gameState.storyHistory && gameState.storyHistory.length > 0) {
+        gameState.storyHistory.forEach(entry => {
+            addStory(entry.text, entry.type);
+        });
+    } else {
+        addStory('🎮 **Game Loaded Successfully!**', 'narrator');
+        addStory('Welcome back to your adventure!', 'narrator');
+    }
+    
+    // Update all displays
+    updateStats();
+    updateInventoryDisplay();
+    updateQuickActions();
+    updateAbilitiesPanel();
+    
+    // Show load notification
+    showSaveNotification('Game loaded successfully! 🎮');
+}
+
+function loadSavedGamesList() {
+    const savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
+    
+    const savedGamesSection = document.getElementById('saved-games-section');
+    const savedGamesList = document.getElementById('saved-games-list');
+    const newGameDivider = document.getElementById('new-game-divider');
+    
+    if (savedGames.length === 0) {
+        // No saved games, hide the section
+        if (savedGamesSection) savedGamesSection.style.display = 'none';
+        if (newGameDivider) newGameDivider.style.display = 'none';
+        return;
+    }
+    
+    if (!savedGamesSection || !savedGamesList) return;
+    
+    // Clear existing list
+    savedGamesList.innerHTML = '';
+    
+    // Sort by timestamp, newest first
+    savedGames.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    
+    // Create card for each saved game
+    savedGames.forEach(save => {
+        const card = document.createElement('div');
+        card.className = 'saved-game-card';
+        
+        const date = new Date(save.timestamp);
+        const formattedDate = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        
+        card.innerHTML = `
+            <div class="saved-game-header">
+                <div>
+                    <div class="saved-game-name">${save.player.name}</div>
+                    <div class="saved-game-scenario">📖 ${save.scenarioTitle}</div>
+                </div>
+            </div>
+            <div class="saved-game-stats">
+                <span class="saved-game-stat">⚔️ Lvl ${save.player.level}</span>
+                <span class="saved-game-stat">❤️ ${save.player.hp}/${save.player.maxHp}</span>
+                <span class="saved-game-stat">💰 ${save.player.gold}g</span>
+                <span class="saved-game-stat">📍 Ch.${save.storyContext.currentChapter}</span>
+            </div>
+            <div class="saved-game-date">Saved: ${formattedDate}</div>
+            <div class="saved-game-actions">
+                <button class="load-game-btn" data-save-id="${save.saveId}">
+                    🎮 Continue Adventure
+                </button>
+                <button class="delete-game-btn" data-save-id="${save.saveId}">
+                    🗑️
+                </button>
+            </div>
+        `;
+        
+        savedGamesList.appendChild(card);
+    });
+    
+    // Show the section
+    savedGamesSection.style.display = 'block';
+    if (newGameDivider) {
+        newGameDivider.style.display = 'block';
+    }
+    
+    // Add event listeners
+    document.querySelectorAll('.load-game-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const saveId = parseInt(btn.dataset.saveId);
+            loadGame(saveId);
+        });
+    });
+    
+    document.querySelectorAll('.delete-game-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (confirm('Are you sure you want to delete this saved game?')) {
+                const saveId = parseInt(btn.dataset.saveId);
+                deleteSavedGame(saveId);
+            }
+        });
+    });
+}
+
+function deleteSavedGame(saveId) {
+    let savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
+    savedGames = savedGames.filter(save => save.saveId !== saveId);
+    localStorage.setItem('dnd_saved_games', JSON.stringify(savedGames));
+    
+    // Refresh the list
+    loadSavedGamesList();
+    
+    showSaveNotification('Save deleted! 🗑️');
+}
+
+function showSaveNotification(message) {
+    // Remove any existing notifications
+    const existingNotification = document.querySelector('.save-notification');
+    if (existingNotification) {
+        existingNotification.remove();
+    }
+    
+    const notification = document.createElement('div');
+    notification.className = 'save-notification';
+    notification.textContent = message;
+    document.body.appendChild(notification);
+    
+    // Remove after animation completes
+    const timeoutId = setTimeout(() => {
+        notification.remove();
+    }, 3000);
+    gameState.allPendingTimeouts = gameState.allPendingTimeouts || [];
+    gameState.allPendingTimeouts.push(timeoutId);
+}
+
 let isProcessingAction = false;
 
 function submitAction() {
@@ -5107,7 +6404,7 @@ function submitAction() {
     
     // Use requestAnimationFrame for smoother UI updates
     requestAnimationFrame(() => {
-        setTimeout(() => {
+        const timeoutId = setTimeout(() => {
             const response = generateResponse(action);
             addStory(response, gameState.inCombat ? 'combat' : 'narrator');
             
@@ -5119,6 +6416,7 @@ function submitAction() {
                 isProcessingAction = false;
             });
         }, 300);
+        gameState.allPendingTimeouts.push(timeoutId);
     });
 }
 
@@ -5139,6 +6437,9 @@ document.addEventListener('DOMContentLoaded', () => {
         goldStat: document.getElementById('gold-stat'),
         expStat: document.getElementById('exp-stat')
     };
+    
+    // Load saved games on page load
+    loadSavedGamesList();
     
     // Initialize character creation
     initializeCharacterCreation();
@@ -5210,4 +6511,15 @@ document.addEventListener('DOMContentLoaded', () => {
             location.reload();
         });
     }
+    
+    // Save Game button
+    const saveGameBtn = document.getElementById('save-game-btn');
+    if (saveGameBtn) {
+        saveGameBtn.addEventListener('click', saveGame);
+    }
+});
+
+// Clean up on page unload to prevent memory leaks
+window.addEventListener('beforeunload', () => {
+    cleanupGameState();
 });

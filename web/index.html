@@ -18,6 +18,19 @@
         <div id="main-selection" class="screen active">
             <div class="content-box">
                 <h2>🌟 Create Your Character & Choose Your Adventure</h2>
+                
+                <!-- Load Saved Games Section -->
+                <div id="saved-games-section" class="saved-games-section" style="display:none;">
+                    <h3>📁 Continue Your Adventure</h3>
+                    <div class="saved-games-list" id="saved-games-list">
+                        <!-- Saved games will be loaded here -->
+                    </div>
+                </div>
+                
+                <div class="divider-text" id="new-game-divider" style="display:none;">
+                    <span>OR START NEW ADVENTURE</span>
+                </div>
+                
                 <div class="story-text">
                     <p>Welcome to a world of infinite possibilities...</p>
                     <p>Create your character, then choose your epic adventure!</p>
@@ -134,6 +147,7 @@
                     <h3 id="story-title">Your Adventure</h3>
                     <div class="story-location">📍 <span id="location-display">Unknown Lands</span></div>
                     <button class="menu-btn" id="show-stats-btn">📊 Stats</button>
+                    <button class="menu-btn save-btn" id="save-game-btn">💾 Save Game</button>
                     <button class="menu-btn exit-btn" id="exit-adventure-btn">🚪 Exit Adventure</button>
                 </div>
                 

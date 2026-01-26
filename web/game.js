@@ -168,6 +168,13 @@ const ABILITY_DESCRIPTIONS = {
     
     // Beastmaster abilities
     'Beast Bond': 'Form a magical connection with your animal companion, sharing senses and communicating telepathically.',
+    
+    // Vecna racial abilities
+    'Telekinesis': 'Move objects or creatures with your mind. Can push, pull, or lift up to 30 lbs at range. In combat, can disarm opponents or throw small objects for damage.',
+    'Fleshless Form': 'Your exposed muscle tissue grants advantage on Intimidation checks but disadvantage on Persuasion. Natural armor provides base AC of 13 + Dexterity modifier.',
+    'Unnatural Resilience': 'Without skin, you have adapted to pain. Resistance to necrotic damage and advantage on saves against disease.',
+    'Intimidating Visage': 'Your horrifying appearance can frighten enemies. Once per short rest, force a creature to make a Wisdom save or become frightened for 1 minute.',
+    'Pain Immunity': 'You no longer feel pain as others do. Advantage on saving throws against effects that cause the frightened condition.',
     'Primal Fury': 'Both you and your beast companion enter a rage, gaining bonus damage and speed.',
     'Command Beast': 'Give tactical orders to your companion, allowing it to take special actions in combat.',
     'Multi-Attack': 'Coordinate with your beast to strike the same target simultaneously for devastating damage.',
@@ -227,6 +234,9 @@ function cleanupGameState() {
     gameState.waitingForTrapRoll = false;
     gameState.waitingForPerceptionRoll = false;
     gameState.waitingForAttackChoice = false;
+    gameState.waitingForAttackRoll = false;
+    gameState.waitingForDamageRoll = false;
+    gameState.waitingForCreativeRoll = false;
     gameState.scrollPending = false;
 }
 let gameState = {
@@ -244,6 +254,13 @@ let gameState = {
     waitingForTrapRoll: false,
     waitingForPerceptionRoll: false,
     waitingForAttackChoice: false,
+    waitingForAttackRoll: false,
+    waitingForDamageRoll: false,
+    waitingForCreativeRoll: false,
+    pendingAttackContext: null,
+    pendingDamageContext: null,
+    pendingAction: null,
+    pendingActionContext: null,
     storyContext: {
         location: 'unknown',
         recentActions: [],
@@ -834,6 +851,15 @@ const RACES = {
             size: 'Medium',
             speed: 30,
             languages: ['Common', 'Vedalken']
+        },
+        vecna: {
+            name: 'Vecna',
+            description: 'Cursed beings whose outer flesh has been stripped away, revealing the raw muscle and sinew beneath. Vecna possess potent telekinetic abilities and unnatural resilience, appearing as walking anatomical figures.',
+            abilityBonuses: { intelligence: 2, constitution: 1 },
+            traits: ['Telekinesis', 'Fleshless Form', 'Unnatural Resilience', 'Intimidating Visage', 'Pain Immunity'],
+            size: 'Medium',
+            speed: 30,
+            languages: ['Common', 'Undercommon']
         },
         goblin: {
             name: 'Goblin',
@@ -2425,6 +2451,7 @@ function generateResponse(action) {
                  input.includes('people') || input.includes('someone') || input.includes('merchant') || input.includes('villager'))) {
         response = handleSearch(action);
     } else if (input.includes('move') || input.includes('forward') || input.includes('continue') || input.includes('explore') || input.includes('proceed') || input.includes('advance') || 
+               input.includes('onward') || input.includes('press on') || input.includes('keep going') || input.includes('carry on') ||
                input.includes('take the') || input.includes('go to') || input.includes('head to') || input.includes('travel') || 
                input.includes('walk to') || input.includes('journey') || input.includes('follow') || input.includes('seek') || input.includes('visit')) {
         response = handleMovement(action);
@@ -2509,6 +2536,13 @@ function handleCombat(action) {
     if (gameState.waitingForDiceRoll) {
         return `Please roll the dice below to resolve your attack!`;
     }
+    // Check if waiting for attack or damage roll
+    if (gameState.waitingForAttackRoll) {
+        return `Please roll the d20 below to see if your attack hits!`;
+    }
+    if (gameState.waitingForDamageRoll) {
+        return `Please roll the damage dice below!`;
+    }
     let response = `**${player.name}** engages in fierce combat with the **${enemy.name}**!\n\n`;
     response += `The ${enemy.name} ${getEnemyDescription(enemy)}\n\n`;
     // Get all attack options
@@ -2570,61 +2604,34 @@ function handleCombat(action) {
         response += `🎲 **Roll a d${damageDie} for your damage!** (Your weapon deals ${selectedAttack.damageDice[0]}d${damageDie}+${selectedAttack.modifier})`;
         return response;
     } else {
-        // Attack roll
+        // Store attack context and ask player to roll to hit
         const toHitBonus = Math.floor(player.attack / 2);
-        const attackRoll = rollD20Check(toHitBonus, selectedAttack.advantage);
         const targetAC = 10 + (enemy.attack || 5);
         
-        response += `🎲 ${attackRoll.rollText} + ${toHitBonus} = ${attackRoll.total}\n`;
+        gameState.pendingAttackContext = {
+            attackName: selectedAttack.name,
+            toHitBonus: toHitBonus,
+            targetAC: targetAC,
+            advantage: selectedAttack.advantage,
+            disadvantage: false,
+            damageDice: selectedAttack.damageDice,
+            modifier: selectedAttack.modifier,
+            extraVsUndead: selectedAttack.extraVsUndead,
+            effect: selectedAttack.effect,
+            effectDesc: selectedAttack.effectDesc
+        };
+        gameState.waitingForAttackRoll = true;
         
-        if (attackRoll.isFumble) {
-            response += `💀 **CRITICAL MISS!** Your attack goes horribly wrong!\n`;
-            // Enemy still gets counterattack
-            const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
-            player.hp -= enemyDamage;
-            response += `\n🔥 The ${enemy.name} takes advantage, dealing **${enemyDamage} damage**!\n`;
-            response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
-            updateStats();
-            return response;
-        } else if (attackRoll.isCrit || attackRoll.total >= targetAC) {
-            let numDice = selectedAttack.damageDice[0];
-            const isCrit = attackRoll.isCrit;
-            if (isCrit) {
-                numDice *= 2;
-                response += `💥 **CRITICAL HIT!** Damage dice doubled!\n`;
-            } else {
-                response += `✅ Hit! (AC ${targetAC})\n`;
-            }
-            
-            response += `\n🎲 **Now roll for damage!**\n\n`;
-            
-            // Store context for damage roll
-            gameState.pendingDamageContext = {
-                numDice: numDice,
-                diceSides: selectedAttack.damageDice[1],
-                modifier: selectedAttack.modifier,
-                isCrit: isCrit,
-                attackName: selectedAttack.name,
-                extraVsUndead: selectedAttack.extraVsUndead,
-                effect: selectedAttack.effect
-            };
-            gameState.waitingForDamageRoll = true;
-            
-            // Get the damage die type
-            const damageDie = selectedAttack.damageDice[1];
-            showDicePanel(`Roll ${numDice}d${damageDie} for damage! (Rolling just one die will count)`, damageDie);
-            response += `**Roll a d${damageDie}!** (Your attack deals ${numDice}d${damageDie}+${selectedAttack.modifier}${isCrit ? ' - DOUBLED!' : ''})`;
-            return response;
-        } else {
-            response += `❌ **Miss!** ${attackRoll.total} doesn't beat AC ${targetAC}\n`;
-            // Enemy still gets counterattack
-            const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
-            player.hp -= enemyDamage;
-            response += `\n🔥 The ${enemy.name} counterattacks, dealing **${enemyDamage} damage**!\n`;
-            response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
-            updateStats();
-            return response;
+        response += `⚔️ **${selectedAttack.name}**!\n\n`;
+        if (selectedAttack.advantage) {
+            response += `✨ You have **ADVANTAGE** on this attack! Roll twice and take the higher result.\n\n`;
         }
+        response += `🎯 Target AC: ${targetAC}\n`;
+        response += `🎲 Attack Bonus: +${toHitBonus}\n\n`;
+        
+        showDicePanel(`Roll a d20 to hit! (You need ${targetAC - toHitBonus} or higher)`, 20);
+        response += `**Roll a d20 to see if you hit!**`;
+        return response;
     }
     
     // Enemy reacts with dialog if intelligent
@@ -3782,19 +3789,44 @@ function resolveDamageRoll(rollResult) {
         return;
     }
     
-    let response = `🎲 **Damage Roll:** You rolled ${rollResult}!\n\n`;
+    let response = `🎲 **Damage Roll:** `;
     
-    // Calculate total damage: rolled + modifier
-    const totalDamage = rollResult + (damageContext.modifier || 0);
+    // For simplicity, treat single die roll as representative of all dice
+    // In a full D&D game, you'd roll multiple dice, but here we'll multiply the single roll
+    const numDice = damageContext.numDice || 1;
+    const diceSides = damageContext.diceSides || 6;
     
-    if (damageContext.isCrit) {
-        response += `💥 **CRITICAL HIT!** Double damage!\n`;
-        response += `${rollResult} × 2 + ${damageContext.modifier} = **${totalDamage * 2} damage**!\n\n`;
-        enemy.hp -= (totalDamage * 2);
+    // If rolling multiple dice, simulate by averaging
+    let damageRolled;
+    if (numDice > 1) {
+        // Use the rolled die as one die, and roll the rest
+        let totalRoll = rollResult;
+        const additionalRolls = [];
+        for (let i = 1; i < numDice; i++) {
+            const roll = rollDice(diceSides);
+            additionalRolls.push(roll);
+            totalRoll += roll;
+        }
+        damageRolled = totalRoll;
+        if (additionalRolls.length > 0) {
+            response += `[${rollResult}, ${additionalRolls.join(', ')}] = ${damageRolled}`;
+        } else {
+            response += `${rollResult}`;
+        }
     } else {
-        response += `${rollResult} + ${damageContext.modifier} = **${totalDamage} damage**!\n\n`;
-        enemy.hp -= totalDamage;
+        damageRolled = rollResult;
+        response += `${rollResult}`;
     }
+    
+    // Add modifier
+    const totalDamage = damageRolled + (damageContext.modifier || 0);
+    
+    if (damageContext.modifier && damageContext.modifier > 0) {
+        response += ` + ${damageContext.modifier}`;
+    }
+    response += ` = **${totalDamage} damage**!\n\n`;
+    
+    enemy.hp -= totalDamage;
     
     // Enemy reacts with dialog if intelligent
     if (enemy.hp > 0 && enemy.canSpeak && enemy.dialog && enemy.dialog.combat && Math.random() < 0.6) {
@@ -3833,6 +3865,7 @@ function resolveDamageRoll(rollResult) {
         
         gameState.inCombat = false;
         gameState.enemy = null;
+        gameState.pendingDamageContext = null;
         gameState.narrativeState.consecutiveCombats++;
         gameState.narrativeState.lastEventType = 'combat_victory';
         updateQuickActions();
@@ -3867,6 +3900,10 @@ function resolveDamageRoll(rollResult) {
     }
     
     response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
+    
+    // Clear combat context so player can attack again
+    gameState.pendingDamageContext = null;
+    
     updateStats();
     addStory(response, 'combat');
     updateQuickActions();
@@ -4110,8 +4147,11 @@ function initiateCombat(location = null, specificEnemy = null) {
     let attackMultiplier = 1;
     
     if (difficulty === 'easy') {
-        hpMultiplier = 0.8;
-        attackMultiplier = 0.9;
+        hpMultiplier = 0.4;  // Reduced from 0.8 for faster combat
+        attackMultiplier = 0.7;  // Reduced from 0.9
+    } else if (difficulty === 'medium') {
+        hpMultiplier = 0.8;  // Medium difficulty
+        attackMultiplier = 1.0;
     } else if (difficulty === 'hard') {
         hpMultiplier = 1.3;
         attackMultiplier = 1.2;
@@ -4119,10 +4159,10 @@ function initiateCombat(location = null, specificEnemy = null) {
     
     const enemy = {
         name: enemyTemplate.name,
-        hp: Math.floor((50 + (player.level * 20)) * hpMultiplier),
-        maxHp: Math.floor((50 + (player.level * 20)) * hpMultiplier),
-        attack: Math.floor((8 + (player.level * 2)) * attackMultiplier),
-        ac: Math.floor(10 + (player.level) + (difficulty === 'easy' ? -1 : difficulty === 'hard' ? 2 : 0)),  // Armor Class
+        hp: Math.floor((30 + (player.level * 15)) * hpMultiplier),  // Reduced base HP from 50 to 30
+        maxHp: Math.floor((30 + (player.level * 15)) * hpMultiplier),
+        attack: Math.floor((6 + (player.level * 2)) * attackMultiplier),  // Reduced base attack from 8 to 6
+        ac: Math.floor(10 + (player.level * 0.5) + (difficulty === 'easy' ? -2 : difficulty === 'hard' ? 2 : 0)),  // AC scales slower
         exp: Math.floor((30 + (player.level * 15)) * (difficulty === 'easy' ? 0.8 : difficulty === 'hard' ? 1.3 : 1)),
         gold: Math.floor((10 + (player.level * 8)) * (difficulty === 'easy' ? 0.7 : difficulty === 'hard' ? 1.5 : 1)),
         intelligence: enemyTemplate.intelligence || 1,
@@ -4222,7 +4262,8 @@ function handleDiceRoll(sides) {
             // Store result if waiting for roll
             if (gameState.waitingForDiceRoll || gameState.waitingForFleeRoll || 
                 gameState.waitingForNegotiationRoll || gameState.waitingForTrapRoll || 
-                gameState.waitingForCreativeRoll || gameState.waitingForPerceptionRoll) {
+                gameState.waitingForCreativeRoll || gameState.waitingForPerceptionRoll ||
+                gameState.waitingForAttackRoll || gameState.waitingForDamageRoll) {
                 gameState.lastDiceRoll = { sides, result: finalResult };
                 const timeoutId = setTimeout(() => {
                     if (gameState.waitingForTrapRoll) {
@@ -4283,6 +4324,7 @@ function hideDicePanel() {
 function chooseMonsterAction(enemy, player) {
     const actions = [];
     const healthPercent = (enemy.hp / (enemy.maxHp || enemy.hp)) * 100;
+    const enemyNameLower = (enemy.name || '').toLowerCase();
     
     // Basic attack always available
     actions.push({
@@ -4291,14 +4333,63 @@ function chooseMonsterAction(enemy, player) {
         weight: 50
     });
     
-    // Special abilities based on enemy type/name
-    if (enemy.name && enemy.name.toLowerCase().includes('goblin')) {
+    // Flying creatures - can take to the air
+    if (enemyNameLower.includes('dragon') || enemyNameLower.includes('wyvern') || 
+        enemyNameLower.includes('harpy') || enemyNameLower.includes('bat') || 
+        enemyNameLower.includes('hawk') || enemyNameLower.includes('eagle') ||
+        enemyNameLower.includes('gargoyle') || enemyNameLower.includes('griffon')) {
+        
+        actions.push({
+            type: 'tactical',
+            description: 'takes flight, circling above!',
+            effect: '🦅 The creature soars upward, making it harder to hit!\n⚠️ Your next attack has disadvantage!',
+            tactical: 'fly_up',
+            weight: 25
+        });
+        
+        actions.push({
+            type: 'special',
+            description: 'dives from above with tremendous speed!',
+            effect: '💨 The diving attack is devastating!',
+            damage: Math.floor(Math.random() * 15) + 8,
+            weight: 30
+        });
+    }
+    
+    // Dragons get extra special abilities
+    if (enemyNameLower.includes('dragon')) {
+        actions.push({
+            type: 'special',
+            description: 'unleashes a breath of fire!',
+            effect: '🔥 Flames engulf the area!',
+            damage: Math.floor(Math.random() * 20) + 10,
+            weight: 40
+        });
+        actions.push({
+            type: 'tactical',
+            description: 'beats its mighty wings!',
+            effect: '💨 You\'re knocked back by the powerful gust!\n⚠️ You lose your next action!',
+            damage: Math.floor(Math.random() * 8) + 3,
+            tactical: 'knockback',
+            weight: 20
+        });
+    }
+    
+    // Goblin behavior
+    if (enemyNameLower.includes('goblin')) {
         actions.push({
             type: 'special',
             description: 'throws a crude bomb!',
             effect: '💣 The bomb explodes near you!',
             damage: Math.floor(Math.random() * 6) + 2,
             weight: 20
+        });
+        actions.push({
+            type: 'tactical',
+            description: 'scurries behind cover!',
+            effect: '🛡️ The goblin hides, making it harder to hit!\n⚠️ Defense increased!',
+            tactical: 'take_cover',
+            weight: 25
         });
         if (healthPercent < 30) {
             actions.push({
@@ -4308,7 +4399,10 @@ function chooseMonsterAction(enemy, player) {
                 weight: 30
             });
         }
-    } else if (enemy.name && enemy.name.toLowerCase().includes('troll')) {
+    }
+    
+    // Troll regeneration
+    if (enemyNameLower.includes('troll')) {
         actions.push({
             type: 'heal',
             description: 'regenerates with trollish vitality!',
@@ -4322,26 +4416,15 @@ function chooseMonsterAction(enemy, player) {
             damage: Math.floor(Math.random() * 12) + 5,
             weight: 25
         });
-    } else if (enemy.name && enemy.name.toLowerCase().includes('dragon')) {
-        actions.push({
-            type: 'special',
-            description: 'unleashes a breath of fire!',
-            effect: '🔥 Flames engulf the area!',
-            damage: Math.floor(Math.random() * 20) + 10,
-            weight: 40
-        });
-        actions.push({
-            type: 'special',
-            description: 'beats its mighty wings!',
-            effect: '💨 You\'re knocked back by the powerful gust!',
-            damage: Math.floor(Math.random() * 8) + 3,
-            weight: 20
-        });
-    } else if (enemy.name && enemy.name.toLowerCase().includes('wizard|mage|sorcerer')) {
+    }
+    
+    // Spellcasters
+    if (enemyNameLower.includes('wizard') || enemyNameLower.includes('mage') || 
+        enemyNameLower.includes('sorcerer') || enemyNameLower.includes('lich')) {
         actions.push({
             type: 'special',
             description: 'casts a magic missile!',
-            effect: '⚡ Magical bolts strike you!',
+            effect: '⚡ Magical bolts strike you unerringly!',
             damage: Math.floor(Math.random() * 10) + 4,
             weight: 35
         });
@@ -4351,7 +4434,19 @@ function chooseMonsterAction(enemy, player) {
             healAmount: Math.floor(Math.random() * 15) + 5,
             weight: 20
         });
-    } else if (enemy.name && enemy.name.toLowerCase().includes('undead|skeleton|zombie')) {
+        actions.push({
+            type: 'tactical',
+            description: 'teleports to a better position!',
+            effect: '✨ The mage blinks out of reach!\n⚠️ Your next melee attack misses automatically!',
+            tactical: 'teleport',
+            weight: 20
+        });
+    }
+    
+    // Undead creatures
+    if (enemyNameLower.includes('undead') || enemyNameLower.includes('skeleton') || 
+        enemyNameLower.includes('zombie') || enemyNameLower.includes('wraith') ||
+        enemyNameLower.includes('ghost') || enemyNameLower.includes('vampire')) {
         actions.push({
             type: 'special',
             description: 'releases a horrifying wail!',
@@ -4359,7 +4454,22 @@ function chooseMonsterAction(enemy, player) {
             damage: Math.floor(Math.random() * 8) + 2,
             weight: 25
         });
-    } else if (enemy.name && (enemy.name.toLowerCase().includes('beast') || enemy.name.toLowerCase().includes('wolf'))) {
+        if (enemyNameLower.includes('vampire')) {
+            actions.push({
+                type: 'special',
+                description: 'transforms into a bat swarm!',
+                effect: '🦇 Dozens of bats swirl around you!\n⚠️ Hard to target!',
+                damage: Math.floor(Math.random() * 6) + 3,
+                tactical: 'transform',
+                weight: 20
+            });
+        }
+    }
+    
+    // Beasts and predators
+    if (enemyNameLower.includes('beast') || enemyNameLower.includes('wolf') || 
+        enemyNameLower.includes('lion') || enemyNameLower.includes('bear') ||
+        enemyNameLower.includes('tiger')) {
         actions.push({
             type: 'special',
             description: 'lunges with a savage bite!',
@@ -4367,9 +4477,50 @@ function chooseMonsterAction(enemy, player) {
             damage: Math.floor(Math.random() * 10) + 4,
             weight: 30
         });
+        actions.push({
+            type: 'tactical',
+            description: 'circles around, looking for an opening!',
+            effect: '🐾 The predator stalks with predatory patience...\n⚠️ Preparing for a powerful strike!',
+            tactical: 'stalk',
+            weight: 20
+        });
     }
     
-    // Generic special attacks for variety
+    // Giants and large creatures
+    if (enemyNameLower.includes('giant') || enemyNameLower.includes('ogre') || 
+        enemyNameLower.includes('troll') || enemyNameLower.includes('golem')) {
+        actions.push({
+            type: 'special',
+            description: 'stomps the ground with tremendous force!',
+            effect: '💥 The shockwave knocks you off balance!',
+            damage: Math.floor(Math.random() * 12) + 6,
+            weight: 30
+        });
+    }
+    
+    // Defensive maneuvers when low health
+    if (healthPercent < 40 && healthPercent > 15) {
+        actions.push({
+            type: 'tactical',
+            description: 'adopts a defensive stance!',
+            effect: '🛡️ The creature braces for your next attack!\n⚠️ Defense increased, damage reduced!',
+            tactical: 'defend',
+            weight: 35
+        });
+    }
+    
+    // Desperate attacks when very low health
+    if (healthPercent < 25) {
+        actions.push({
+            type: 'special',
+            description: 'fights with desperate fury!',
+            effect: '😤 The creature attacks with reckless abandon!',
+            damage: Math.floor(Math.random() * 15) + 5,
+            weight: 40
+        });
+    }
+    
+    // Generic special attacks for variety (if no specific ones added)
     if (actions.length === 1) {
         actions.push({
             type: 'special',
@@ -4377,17 +4528,6 @@ function chooseMonsterAction(enemy, player) {
             effect: '💥 The attack is brutal!',
             damage: Math.floor(Math.random() * 10) + 3,
             weight: 25
-        });
-    }
-    
-    // Low health - more defensive/desperate
-    if (healthPercent < 25 && Math.random() > 0.5) {
-        actions.push({
-            type: 'special',
-            description: 'fights with desperate fury!',
-            effect: '😤 The creature attacks with reckless abandon!',
-            damage: Math.floor(Math.random() * 15) + 5,
-            weight: 40
         });
     }
     
@@ -4407,6 +4547,12 @@ function chooseMonsterAction(enemy, player) {
 function resolveCombatWithRoll(rollResult) {
     const player = gameState.player;
     const enemy = gameState.enemy;
+    
+    // Handle attack roll (to hit)
+    if (gameState.waitingForAttackRoll && gameState.pendingAttackContext) {
+        resolveAttackRoll(rollResult);
+        return;
+    }
     
     // Handle creative action rolls first
     if (gameState.waitingForCreativeRoll) {
@@ -4666,6 +4812,32 @@ function resolveCombatWithRoll(rollResult) {
                 response += `❌ But the ${enemy.name} fails to execute it properly!\\n`;
             }
             
+        } else if (monsterAction.type === 'tactical') {
+            // Tactical maneuvers - positioning, buffs, debuffs
+            response += `🎯 **${enemy.name}** ${monsterAction.description}\\n`;
+            response += `${monsterAction.effect}\\n`;
+            
+            // Apply tactical effects
+            if (monsterAction.tactical === 'fly_up') {
+                enemy.flying = true;
+                enemy.defense = (enemy.defense || 5) + 3;
+            } else if (monsterAction.tactical === 'take_cover') {
+                enemy.defense = (enemy.defense || 5) + 2;
+            } else if (monsterAction.tactical === 'defend') {
+                enemy.defending = true;
+                enemy.defense = (enemy.defense || 5) + 4;
+            } else if (monsterAction.tactical === 'teleport') {
+                enemy.teleported = true;
+            } else if (monsterAction.tactical === 'stalk') {
+                enemy.stalking = true;
+                enemy.attack = (enemy.attack || 5) + 2;
+            }
+            
+            // Some tactical moves also deal damage
+            if (monsterAction.damage) {
+                player.hp -= monsterAction.damage;
+            }
+            
         } else if (monsterAction.type === 'heal') {
             response += `💚 **${enemy.name}** ${monsterAction.description}\\n`;
             enemy.hp = Math.min(enemy.maxHp || enemy.hp, enemy.hp + monsterAction.healAmount);
@@ -4683,6 +4855,92 @@ function resolveCombatWithRoll(rollResult) {
     
     // Check if player died from counterattack
     checkPlayerDeath();
+}
+function resolveAttackRoll(rollResult) {
+    const player = gameState.player;
+    const enemy = gameState.enemy;
+    const attackContext = gameState.pendingAttackContext;
+    
+    if (!attackContext || !enemy) return;
+    
+    hideDicePanel();
+    gameState.waitingForAttackRoll = false;
+    
+    let response = `🎲 **Attack Roll:** ${rollResult} + ${attackContext.toHitBonus} = **${rollResult + attackContext.toHitBonus}**\n\n`;
+    
+    const totalAttackRoll = rollResult + attackContext.toHitBonus;
+    const isCrit = rollResult === 20;
+    const isFumble = rollResult === 1;
+    
+    // Check for critical fumble
+    if (isFumble) {
+        response += `💀 **CRITICAL MISS!** Your attack goes horribly wrong!\n\n`;
+        response += `You stumble and leave yourself vulnerable!\n\n`;
+        
+        // Enemy gets opportunity attack
+        const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
+        player.hp -= enemyDamage;
+        response += `🔥 The ${enemy.name} seizes the opportunity, dealing **${enemyDamage} damage**!\n`;
+        response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
+        
+        gameState.pendingAttackContext = null;
+        updateStats();
+        checkPlayerDeath();
+        addStory(response, 'combat');
+        return;
+    }
+    
+    // Check if hit
+    if (isCrit || totalAttackRoll >= attackContext.targetAC) {
+        let numDice = attackContext.damageDice[0];
+        
+        if (isCrit) {
+            numDice *= 2;
+            response += `💥 **CRITICAL HIT!** Damage dice doubled!\n\n`;
+        } else {
+            response += `✅ **HIT!** (${totalAttackRoll} vs AC ${attackContext.targetAC})\n\n`;
+        }
+        
+        response += `🎲 **Now roll for damage!**\n\n`;
+        
+        // Store context for damage roll
+        gameState.pendingDamageContext = {
+            numDice: numDice,
+            diceSides: attackContext.damageDice[1],
+            modifier: attackContext.modifier,
+            isCrit: isCrit,
+            attackName: attackContext.attackName,
+            extraVsUndead: attackContext.extraVsUndead,
+            effect: attackContext.effect,
+            effectDesc: attackContext.effectDesc
+        };
+        gameState.waitingForDamageRoll = true;
+        gameState.pendingAttackContext = null;
+        
+        // Get the damage die type
+        const damageDie = attackContext.damageDice[1];
+        showDicePanel(`Roll ${numDice}d${damageDie} for damage! (Rolling just one die will count)`, damageDie);
+        response += `**Roll a d${damageDie}!** (Your attack deals ${numDice}d${damageDie}+${attackContext.modifier}${isCrit ? ' - DOUBLED!' : ''})`;
+        
+        addStory(response, 'combat');
+        return;
+    } else {
+        // Miss!
+        response += `❌ **MISS!** ${totalAttackRoll} doesn't beat AC ${attackContext.targetAC}\n\n`;
+        response += `Your attack fails to penetrate the ${enemy.name}'s defenses!\n\n`;
+        
+        // Enemy counterattacks
+        const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
+        player.hp -= enemyDamage;
+        response += `🔥 The ${enemy.name} counterattacks, dealing **${enemyDamage} damage**!\n`;
+        response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
+        
+        gameState.pendingAttackContext = null;
+        updateStats();
+        checkPlayerDeath();
+        addStory(response, 'combat');
+        return;
+    }
 }
 function resolveTrapRoll(rollResult) {
     const player = gameState.player;
@@ -4888,11 +5146,12 @@ function rollD20Check(modifier = 0, advantage = false, disadvantage = false) {
     return { total, naturalRoll, isCrit, isFumble, rollText };
 }
 function getDifficultyForLevel(level) {
-    if (level <= 2) return 'easy';
-    if (level <= 5) return Math.random() > 0.5 ? 'easy' : 'medium';
-    if (level <= 8) return Math.random() > 0.3 ? 'medium' : 'hard';
-    if (level <= 12) return Math.random() > 0.7 ? 'hard' : 'medium';
-    return Math.random() > 0.5 ? 'hard' : 'medium';
+    if (level === 1) return 'easy';  // Always easy for level 1
+    if (level <= 3) return Math.random() > 0.7 ? 'medium' : 'easy';  // Mostly easy
+    if (level <= 5) return Math.random() > 0.4 ? 'easy' : 'medium';  // Mix of easy and medium
+    if (level <= 8) return Math.random() > 0.3 ? 'medium' : 'hard';  // Mostly medium
+    if (level <= 12) return Math.random() > 0.6 ? 'medium' : 'hard';  // Mix of medium and hard
+    return Math.random() > 0.5 ? 'hard' : 'medium';  // High level: hard and medium
 }
 function getEnemyDescription(enemy) {
     const descriptions = [
@@ -5359,10 +5618,55 @@ function addStory(text, type = 'narrator') {
                         const selectedAttack = gameState.currentAttackOptions[attackIndex];
                         gameState.selectedAttack = selectedAttack;
                         gameState.waitingForAttackChoice = false;
-                        gameState.waitingForDiceRoll = true;
                         
-                        showDicePanel(`Roll a d20 for your ${selectedAttack.name}!`, 20);
-                        addStory(`You prepare to use **${selectedAttack.name}**!\n\n${selectedAttack.description}\n\nClick the d20 below to roll!`, 'narrator');
+                        // Check if auto-hit attack
+                        if (selectedAttack.autoHit) {
+                            // Auto-hit attacks skip attack roll and go straight to damage
+                            const damageDie = selectedAttack.damageDice[1];
+                            gameState.pendingDamageContext = {
+                                numDice: selectedAttack.damageDice[0],
+                                diceSides: damageDie,
+                                modifier: selectedAttack.modifier,
+                                isCrit: false,
+                                attackName: selectedAttack.name,
+                                extraVsUndead: selectedAttack.extraVsUndead,
+                                effect: selectedAttack.effect,
+                                effectDesc: selectedAttack.effectDesc
+                            };
+                            gameState.waitingForDamageRoll = true;
+                            
+                            showDicePanel(`Roll ${selectedAttack.damageDice[0]}d${damageDie} for damage!`, damageDie);
+                            addStory(`⚔️ **${selectedAttack.name}**!\n\n✨ **Never misses!** Now roll for damage!\n\n🎲 Roll a d${damageDie} for your damage! (Your weapon deals ${selectedAttack.damageDice[0]}d${damageDie}+${selectedAttack.modifier})`, 'narrator');
+                        } else {
+                            // Regular attack - need to roll to hit first
+                            const toHitBonus = Math.floor(gameState.player.attack / 2);
+                            const targetAC = 10 + (gameState.enemy.attack || 5);
+                            
+                            gameState.pendingAttackContext = {
+                                attackName: selectedAttack.name,
+                                toHitBonus: toHitBonus,
+                                targetAC: targetAC,
+                                advantage: selectedAttack.advantage,
+                                disadvantage: false,
+                                damageDice: selectedAttack.damageDice,
+                                modifier: selectedAttack.modifier,
+                                extraVsUndead: selectedAttack.extraVsUndead,
+                                effect: selectedAttack.effect,
+                                effectDesc: selectedAttack.effectDesc
+                            };
+                            gameState.waitingForAttackRoll = true;
+                            
+                            let rollMsg = `⚔️ **${selectedAttack.name}**!\n\n${selectedAttack.description}\n\n`;
+                            if (selectedAttack.advantage) {
+                                rollMsg += `✨ You have **ADVANTAGE**! Roll twice and take the higher result.\n\n`;
+                            }
+                            rollMsg += `🎯 Target AC: ${targetAC}\n`;
+                            rollMsg += `🎲 Attack Bonus: +${toHitBonus}\n\n`;
+                            rollMsg += `**Roll a d20 to see if you hit!**`;
+                            
+                            showDicePanel(`Roll a d20 to hit! (Need ${targetAC - toHitBonus}+ to hit)`, 20);
+                            addStory(rollMsg, 'narrator');
+                        }
                     }
                 } else {
                     addStory('Please select an attack from the dropdown first!', 'narrator');

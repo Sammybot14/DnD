@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Test</title>
+</head>
+<body>
+    <h1>Testing Script Loading</h1>
+    <div id="race-selection">
+        <div class="race-card" data-race="human">Human</div>
+        <div class="race-card" data-race="elf">Elf</div>
+    </div>
+
+    <script>
+        alert('Test 1: Inline script works');
+        
+        const raceSelection = document.getElementById('race-selection');
+        console.log('Race selection:', raceSelection);
+        
+        if (raceSelection) {
+            raceSelection.addEventListener('click', (e) => {
+                alert('CLICK DETECTED!');
+                console.log('Click target:', e.target);
+                const card = e.target.closest('.race-card');
+                if (card) {
+                    alert('Card clicked: ' + card.dataset.race);
+                }
+            });
+        }
+        
+        alert('Test 2: Event listener attached');
+    </script>
+</body>
+</html>

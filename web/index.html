@@ -4,9 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Epic Adventures - AI-Powered D&D</title>
+    <meta name="description" content="Embark on epic AI-powered D&D adventures. Create your character, choose your path, and experience interactive storytelling like never before.">
+    <meta name="theme-color" content="#162447">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-content">
+            <div class="loading-dice">🎲</div>
+            <h2>Loading Epic Adventures...</h2>
+            <div class="loading-spinner"></div>
+            <p class="loading-tip">Preparing your adventure...</p>
+        </div>
+    </div>
+    
     <div class="container">
         <!-- Game Title -->
         <header class="game-header">
@@ -48,13 +63,59 @@
                         <div class="race-area">
                             <h3>⚔️ Choose Your Race:</h3>
                             <div class="race-selection scroll-list" id="race-selection">
-                                <!-- Race cards will be populated by JavaScript -->
+                                <div class="race-card" data-race="human"><h4>Human</h4><p>Versatile and ambitious, humans are the most adaptable race.</p></div>
+                                <div class="race-card" data-race="elf"><h4>Elf</h4><p>Graceful and long-lived, masters of magic and archery.</p></div>
+                                <div class="race-card" data-race="dwarf"><h4>Dwarf</h4><p>Sturdy and resilient, skilled craftsmen and warriors.</p></div>
+                                <div class="race-card" data-race="halfling"><h4>Halfling</h4><p>Small and nimble, lucky and brave beyond their size.</p></div>
+                                <div class="race-card" data-race="dragonborn"><h4>Dragonborn</h4><p>Draconic humanoids with breath weapons and proud heritage.</p></div>
+                                <div class="race-card" data-race="gnome"><h4>Gnome</h4><p>Clever inventors and illusionists with boundless curiosity.</p></div>
+                                <div class="race-card" data-race="half_elf"><h4>Half-Elf</h4><p>Blend of human ambition and elven grace.</p></div>
+                                <div class="race-card" data-race="half_orc"><h4>Half-Orc</h4><p>Fierce warriors with orcish strength and human cunning.</p></div>
+                                <div class="race-card" data-race="tiefling"><h4>Tiefling</h4><p>Infernal heritage grants horns, tail, and dark powers.</p></div>
+                                <div class="race-card" data-race="aarakocra"><h4>Aarakocra</h4><p>Bird-like people who can fly and have keen sight.</p></div>
+                                <div class="race-card" data-race="kenku"><h4>Kenku</h4><p>Crow-like mimics, masters of stealth and forgery.</p></div>
+                                <div class="race-card" data-race="firbolg"><h4>Firbolg</h4><p>Gentle giants, protectors of forests and nature.</p></div>
+                                <div class="race-card" data-race="tortle"><h4>Tortle</h4><p>Turtle-like humanoids with natural armor and wisdom.</p></div>
+                                <div class="race-card" data-race="yuan_ti"><h4>Yuan-ti Pureblood</h4><p>Serpentine people with magic resistance and innate spells.</p></div>
+                                <div class="race-card" data-race="lizardfolk"><h4>Lizardfolk</h4><p>Reptilian survivors with natural armor and cunning.</p></div>
+                                <div class="race-card" data-race="goblin"><h4>Goblin</h4><p>Small, clever, and quick with resourceful mischief.</p></div>
+                                <div class="race-card" data-race="kobold"><h4>Kobold</h4><p>Small draconic humanoids, masters of traps and teamwork.</p></div>
+                                <div class="race-card" data-race="bugbear"><h4>Bugbear</h4><p>Large, hairy goblinoids with great strength and reach.</p></div>
+                                <div class="race-card" data-race="minotaur"><h4>Minotaur</h4><p>Bull-headed warriors with fierce charges and cunning.</p></div>
+                                <div class="race-card" data-race="changeling"><h4>Changeling</h4><p>Shapeshifters who alter appearance at will.</p></div>
+                                <div class="race-card" data-race="warforged"><h4>Warforged</h4><p>Living constructs built for war, tireless and resilient.</p></div>
+                                <div class="race-card" data-race="tabaxi"><h4>Tabaxi</h4><p>Feline wanderers with incredible speed and curiosity.</p></div>
+                                <div class="race-card" data-race="genasi"><h4>Genasi</h4><p>Elemental-touched humans with primordial powers.</p></div>
+                                <div class="race-card" data-race="aasimar"><h4>Aasimar</h4><p>Celestial-blooded beings who channel divine radiance.</p></div>
                             </div>
                         </div>
                         <div class="class-area">
                             <h3>🛡️ Choose Your Class:</h3>
                             <div class="class-selection scroll-list" id="class-selection">
-                                <!-- Class cards will be populated by JavaScript -->
+                                <div class="class-card" data-class="fighter"><h4>Fighter</h4><p>Masters of martial combat, versatile warriors.</p></div>
+                                <div class="class-card" data-class="wizard"><h4>Wizard</h4><p>Scholars who manipulate arcane forces.</p></div>
+                                <div class="class-card" data-class="rogue"><h4>Rogue</h4><p>Cunning experts in stealth and deception.</p></div>
+                                <div class="class-card" data-class="cleric"><h4>Cleric</h4><p>Divine spellcasters who heal and protect.</p></div>
+                                <div class="class-card" data-class="ranger"><h4>Ranger</h4><p>Warriors of the wilderness, hunters and trackers.</p></div>
+                                <div class="class-card" data-class="paladin"><h4>Paladin</h4><p>Holy warriors bound by sacred oaths.</p></div>
+                                <div class="class-card" data-class="barbarian"><h4>Barbarian</h4><p>Fierce warriors who channel primal fury.</p></div>
+                                <div class="class-card" data-class="warlock"><h4>Warlock</h4><p>Seekers who forge pacts with otherworldly beings.</p></div>
+                                <div class="class-card" data-class="monk"><h4>Monk</h4><p>Masters of martial arts and ki energy.</p></div>
+                                <div class="class-card" data-class="druid"><h4>Druid</h4><p>Nature guardians who shapeshift and command primal magic.</p></div>
+                                <div class="class-card" data-class="bard"><h4>Bard</h4><p>Performers who weave magic through music.</p></div>
+                                <div class="class-card" data-class="sorcerer"><h4>Sorcerer</h4><p>Natural spellcasters with innate magical power.</p></div>
+                                <div class="class-card" data-class="artificer"><h4>Artificer</h4><p>Inventors who blend arcane magic with technology.</p></div>
+                                <div class="class-card" data-class="blood_hunter"><h4>Blood Hunter</h4><p>Warriors using forbidden blood magic.</p></div>
+                                <div class="class-card" data-class="necromancer"><h4>Necromancer</h4><p>Dark wizards who command death and undeath.</p></div>
+                                <div class="class-card" data-class="alchemist"><h4>Alchemist</h4><p>Scientists who craft potions and explosives.</p></div>
+                                <div class="class-card" data-class="assassin"><h4>Assassin</h4><p>Master killers trained in silent death.</p></div>
+                                <div class="class-card" data-class="berserker"><h4>Berserker</h4><p>Frenzied warriors with uncontrollable rage.</p></div>
+                                <div class="class-card" data-class="summoner"><h4>Summoner</h4><p>Conjurers who call forth creatures from other planes.</p></div>
+                                <div class="class-card" data-class="spellblade"><h4>Spellblade</h4><p>Warriors who blend swordplay with magic.</p></div>
+                                <div class="class-card" data-class="shadowdancer"><h4>Shadowdancer</h4><p>Fighters who manipulate shadows and darkness.</p></div>
+                                <div class="class-card" data-class="elementalist"><h4>Elementalist</h4><p>Mages controlling fire, water, air, and earth.</p></div>
+                                <div class="class-card" data-class="inquisitor"><h4>Inquisitor</h4><p>Divine hunters who root out heresy and evil.</p></div>
+                                <div class="class-card" data-class="beastmaster"><h4>Beastmaster</h4><p>Warriors with powerful bonds to animal companions.</p></div>
                             </div>
                         </div>
                     </div>
@@ -250,12 +311,18 @@
                             <span class="bar-text" id="mana-text">50/50</span>
                         </div>
                     </div>
+                    <div class="stat-bar">
+                        <label>⭐ XP:</label>
+                        <div class="bar-container">
+                            <div class="bar exp-bar" id="exp-bar" style="background: linear-gradient(90deg, #fbbf24, #f59e0b);"></div>
+                            <span class="bar-text" id="exp-text">0/100</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="stats-list">
                     <div class="stat-item">⚔️ Attack: <span id="attack-stat">10</span></div>
                     <div class="stat-item">🛡️ Defense: <span id="defense-stat">5</span></div>
                     <div class="stat-item">💰 Gold: <span id="gold-stat">50</span></div>
-                    <div class="stat-item">⭐ XP: <span id="exp-stat">0/100</span></div>
                 </div>
                 <div class="inventory-quick">
                     <h4>🎒 Inventory</h4>
@@ -297,7 +364,11 @@
         </div>
     </div>
 
-    <script src="game.js?v=2"></script>
+    <script>
+        alert('INLINE SCRIPT WORKS!');
+        console.log('Testing inline script...');
+    </script>
+    <script src="game.js?v=16"></script>
     <script>
         // Debug script to verify loading
         setTimeout(() => {
@@ -339,6 +410,139 @@
                 console.log('✅ Manually added', classDiv.children.length, 'class cards');
             }
         }, 500);
+    </script>
+    
+    <!-- Footer -->
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>&copy; 2026 Epic Adventures - AI-Powered D&D. All rights reserved.</p>
+            <p class="footer-tagline">⚔️ Your story, your choices, your adventure ⚔️</p>
+            <div class="footer-links">
+                <a href="#" id="about-link">About</a>
+                <span>•</span>
+                <a href="https://github.com/Sammybot14/DnD" target="_blank" rel="noopener">GitHub</a>
+                <span>•</span>
+                <a href="#" id="version-link">Version</a>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- About Modal -->
+    <div id="about-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2>🎭 About Epic Adventures</h2>
+            <div class="modal-body">
+                <p><strong>Epic Adventures</strong> is an AI-powered interactive storytelling platform that brings the magic of Dungeons & Dragons to your browser.</p>
+                
+                <h3>✨ Features</h3>
+                <ul>
+                    <li>🎲 Authentic D&D dice mechanics</li>
+                    <li>⚔️ Dynamic combat system</li>
+                    <li>🎭 Multiple character races and classes</li>
+                    <li>🗺️ Diverse adventure scenarios</li>
+                    <li>💾 Save and resume your adventures</li>
+                    <li>🤖 AI-powered storytelling</li>
+                </ul>
+                
+                <h3>🚀 Technology</h3>
+                <p>Built with Flask, JavaScript, HTML5, CSS3, and AI integration.</p>
+                
+                <h3>🎯 How to Play</h3>
+                <ol>
+                    <li>Create your character by choosing a race and class</li>
+                    <li>Select an adventure scenario</li>
+                    <li>Make choices through text or action buttons</li>
+                    <li>Roll dice for combat and skill checks</li>
+                    <li>Watch your story unfold based on your decisions</li>
+                </ol>
+                
+                <p class="version-info">Version 1.0 - January 2026</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Version Modal -->
+    <div id="version-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2>📦 Version Information</h2>
+            <div class="modal-body">
+                <h3>Epic Adventures v1.0</h3>
+                <p><strong>Release Date:</strong> January 2026</p>
+                
+                <h3>🎉 Features</h3>
+                <ul>
+                    <li>✅ 8 Playable Races</li>
+                    <li>✅ 8 Character Classes</li>
+                    <li>✅ 6 Adventure Scenarios</li>
+                    <li>✅ Enhanced Combat System</li>
+                    <li>✅ Full Save/Load System</li>
+                    <li>✅ Responsive Design</li>
+                    <li>✅ AI-Powered Storytelling</li>
+                </ul>
+                
+                <h3>🔧 Technical Stack</h3>
+                <ul>
+                    <li>Backend: Python Flask</li>
+                    <li>Frontend: HTML5, CSS3, JavaScript (ES6+)</li>
+                    <li>AI: OpenAI Integration</li>
+                    <li>Design: Custom CSS with animations</li>
+                </ul>
+                
+                <p class="github-link">
+                    <a href="https://github.com/Sammybot14/DnD" target="_blank" rel="noopener">
+                        🔗 View on GitHub
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Hide loading screen when page is fully loaded
+        window.addEventListener('load', () => {
+            const loadingScreen = document.getElementById('loading-screen');
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                }, 500);
+            }, 500);
+        });
+        
+        // Modal functionality
+        const aboutModal = document.getElementById('about-modal');
+        const versionModal = document.getElementById('version-modal');
+        const aboutLink = document.getElementById('about-link');
+        const versionLink = document.getElementById('version-link');
+        const closeBtns = document.querySelectorAll('.modal-close');
+        
+        aboutLink.onclick = (e) => {
+            e.preventDefault();
+            aboutModal.style.display = 'flex';
+        };
+        
+        versionLink.onclick = (e) => {
+            e.preventDefault();
+            versionModal.style.display = 'flex';
+        };
+        
+        closeBtns.forEach(btn => {
+            btn.onclick = function() {
+                aboutModal.style.display = 'none';
+                versionModal.style.display = 'none';
+            };
+        });
+        
+        window.onclick = (e) => {
+            if (e.target === aboutModal) {
+                aboutModal.style.display = 'none';
+            }
+            if (e.target === versionModal) {
+                versionModal.style.display = 'none';
+            }
+        };
     </script>
 </body>
 </html>

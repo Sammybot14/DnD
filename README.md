@@ -49,7 +49,28 @@ Example actions: "I try to comfort the crying child", "I examine the ancient mar
 
 ---
 
-## 🎮 Original Python Terminal Game Features
+## 🎮 Core Game Features
+
+### ⬆️ Character Progression & Leveling System
+
+**XP and Leveling:**
+- Gain experience by defeating enemies and completing objectives
+- XP requirements increase progressively (starts at 100 XP, multiplies by 1.5 each level)
+- Visual XP progress bar shows your advancement
+- NO XP for basic actions like perception checks or looking around - only meaningful gameplay!
+
+**Level-Up Bonuses:**
+- **Base Stats**: Every level increases HP (+20), Energy (+15), Attack (+3), Defense (+2)
+- **Racial Bonuses** (every 2 levels): Your racial heritage grows stronger with ability-specific bonuses
+- **Class Bonuses** (every 2 levels): Class-specific improvements unique to your fighting style
+- **New Abilities** (every 3 levels): Unlock powerful new techniques and spells
+- **Milestones**: Special rewards at levels 5 and 10!
+
+**Character Persistence:**
+- Save your character with "save game" command
+- Load saved characters for new adventures with "load game"
+- All progress preserved: level, stats, items, gold, and abilities
+- Continue your hero's journey across multiple stories!
 
 ### 🎭 Character Classes
 Choose from 4 unique classes, each with special abilities:

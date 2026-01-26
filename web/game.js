@@ -1,6 +1,189 @@
 // ==================== AI DUNGEON-STYLE D&D GAME ====================
 // Epic Adventures - Interactive Storytelling Game
-
+// ==================== ABILITY DESCRIPTIONS DATABASE ====================
+// ==================== DUNGEON MASTER RIDDLES DATABASE ====================
+const SCENARIO_RIDDLES = {
+    'dragon-quest': [
+        { riddle: "🎭 *The Dungeon Master's eyes gleam mysteriously...*\n\n\"Seeker of the wyrm, heed my cryptic words:\n\nWings of shadow, heart of flame,\nIn ancient halls it stakes its claim.\nSeek the place where mountains weep,\nWhere forgotten treasures sleep.\nThe answer lies not in the sky,\nBut where the earth and fire lie.\"\n\n*He fades into the shadows, leaving only echoes...*", hint: 'The dragon lairs in a volcanic mountain' },
+        { riddle: "🎭 *A whisper echoes in your mind...*\n\n\"Listen well, brave wanderer:\n\nThree there are who know the way,\nOne who fights, one who prays, one led astray.\nThe warrior bears a broken blade,\nThe priest keeps secrets in the shade,\nThe lost one wanders without aim,\nSpeak to all to win this game.\"\n\n*The voice fades like morning mist...*", hint: 'Talk to the soldier, the priest, and the beggar in town' },
+        { riddle: "🎭 *Strange symbols appear in the air before you...*\n\n\"Mysteries unfold for those who see:\n\nWhen scales meet steel, you must not flee,\nFor courage alone won't set you free.\nThe beast fears that which burns within,\nThe holy light beneath your skin.\nSeek the blessing, find the shrine,\nAnd make its power truly thine.\"\n\n*The symbols dissolve like smoke...*", hint: 'Get a divine blessing before fighting the dragon' },
+        { riddle: "🎭 *The Dungeon Master appears in spectral form...*\n\n\"Foolish hero, hear this well:\n\nGold and glory cast their spell,\nBut greed will lead you down to hell.\nThe wyrm protects what's not its own,\nA treasure stolen, seeds were sown.\nReturn what's taken, right the wrong,\nAnd you'll become a hero's song.\"\n\n*He vanishes with a knowing smile...*", hint: 'The dragon is guarding stolen treasure - returning it may avoid battle' }
+    ],
+    'lost-city': [
+        { riddle: "🎭 *Ancient words echo from stone walls...*\n\n\"Explorer of forgotten lands, attend:\n\nBeneath the sand where serpents crawl,\nLies entrance to the sacred hall.\nThree pillars mark the hidden door,\nSun, Moon, and Star - nothing more.\nTouch them not in light of day,\nOr cursed you'll be and lose your way.\"\n\n*The echo fades into silence...*", hint: 'Enter the ruins at night, touch the pillars in order' },
+        { riddle: "🎭 *A sandstorm swirls, forming words...*\n\n\"Seeker of truth in ancient stone:\n\nThe guardians sleep but are not gone,\nAwaken them and you'll wish you'd run.\nBut those who tread with quiet feet,\nAnd speak the tongue of desert heat,\nShall pass through halls without a fight,\nAnd claim the secrets of the night.\"\n\n*The sand settles, the message gone...*", hint: 'Sneak past the guardians or speak the ancient language' },
+        { riddle: "🎭 *Hieroglyphs glow with ethereal light...*\n\n\"Unravel this, brave archaeologist:\n\nFour chambers hold four keys of power,\nIn each you'll face your darkest hour.\nThe first tests strength, the second wit,\nThe third tests faith when hope is split,\nThe fourth shows truth you dare not see,\nComplete them all and you'll be free.\"\n\n*The glyphs darken and crumble away...*", hint: 'Four trials await in the city - each tests a different ability' },
+        { riddle: "🎭 *Water from a dried fountain whispers...*\n\n\"Knowledge seeker, hear my plea:\n\nThe pharaoh's curse is no mere myth,\nIt binds his spirit with an oath.\nTo break the chains and set him free,\nYou must restore what used to be.\nThe sacred pool, now dry and bare,\nMust flow again with water clear.\"\n\n*The whisper stops, the fountain silent...*", hint: 'Restore the sacred pool to break the curse' }
+    ],
+    'plague-village': [
+        { riddle: "🎭 *Fevered visions cloud your sight...*\n\n\"Healer of the afflicted, know:\n\nThe sickness spreads from root below,\nNot air, not touch, but waters flow.\nFind the well where children play,\nThere lies the source of this decay.\nPurge the rot from deep within,\nAnd cleansing light shall soon begin.\"\n\n*The vision clears, leaving dread...*", hint: 'The plague comes from the village well' },
+        { riddle: "🎭 *A crow speaks with human voice...*\n\n\"Medicine won't save them all:\n\nThe witch they burned in village square,\nHer dying curse still lingers there.\nHer bones lie scattered, marked with shame,\nGather them and clear her name.\nOnly then will death's grip cease,\nAnd tortured souls find lasting peace.\"\n\n*The crow flies off, cackling...*", hint: 'Gather the witch\'s bones and give her proper burial' },
+        { riddle: "🎭 *The sick murmur in fevered sleep...*\n\n\"Champion of mercy, understand:\n\nThree herbs grow in cursed land,\nMoonflower pale, Nightshade dark, and Serpent's Hand.\nMix them wrong and death you'll sow,\nMix them right and life will flow.\nIn moonlight gather, sunlight grind,\nAnd starlight stir - the cure you'll find.\"\n\n*Their muttering fades to labored breath...*", hint: 'Create cure from three specific herbs at specific times' },
+        { riddle: "🎭 *Shadows writhe and form words...*\n\n\"Bearer of hope, here's what's true:\n\nThe plague has hands, the plague has eyes,\nIt wears a face of human guise.\nOne among them spreads the blight,\nWalks by day and works by night.\nWatch who tends the sick with care,\nThe poisoner hides in plain view there.\"\n\n*The shadows melt away...*", hint: 'Someone in the village is deliberately spreading the plague' }
+    ],
+    'haunted-mansion': [
+        { riddle: "🎭 *Ghostly whispers fill the air...*\n\n\"Spirit hunter, hear my tale:\n\nThe master died but couldn't rest,\nHis final wish was left unblessed.\nFind the letter hidden deep,\nWhere secrets were meant to keep.\nDeliver it to whom it's penned,\nAnd the haunting soon will end.\"\n\n*The whispers dissolve into eerie silence...*", hint: 'Find and deliver the master\'s undelivered letter' },
+        { riddle: "🎭 *Mirrors reflect impossible things...*\n\n\"Gazer into darkness, beware:\n\nEleven mirrors line the hall,\nBut only one reflects truth for all.\nThe others show your fears and lies,\nYour failures seen through phantom eyes.\nSmash the false ones, keep the true,\nOr be trapped forever in their view.\"\n\n*The reflections return to normal...*", hint: 'Only one mirror is real - smash the others' },
+        { riddle: "🎭 *A portrait's eyes follow you...*\n\n\"Intruder in my domain, learn:\n\nFive children died within these walls,\nTheir laughter echoes through the halls.\nFind their toys, both loved and worn,\nReturn them where they were firstborn.\nBring peace to restless youth at play,\nAnd darkest spirits flee away.\"\n\n*The eyes close, seemingly at peace...*", hint: 'Collect and return toys to the children\'s ghosts' },
+        { riddle: "🎭 *Bloodstains on the floor spell out words...*\n\n\"Seeker of truth, I confess:\n\nMurder was done in candlelight,\nIn the study on a moonless night.\nThree suspects, but only one,\nHeld the blade when deed was done.\nFind the weapon, find the clue,\nAccuse the guilty, justice through.\"\n\n*The blood fades to nothing...*", hint: 'Solve the murder mystery to free the spirits' }
+    ],
+    'royal-tournament': [
+        { riddle: "🎭 *Your shield's reflection shows strange runes...*\n\n\"Contestant of steel and skill:\n\nThe champion bears a deadly secret,\nHis victories won through dark regret.\nPoisoned blade and weighted dice,\nHe's paid in blood a terrible price.\nExpose his shame before the crowd,\nOr face him and be cut down proud.\"\n\n*The runes fade from the polished metal...*", hint: 'The champion is cheating - expose him or challenge him fairly' },
+        { riddle: "🎭 *Your sword hums with prophecy...*\n\n\"Warrior seeking glory's crown:\n\nThree trials test both brawn and brain,\nThe first is strength, the second pain,\nThe third is neither blade nor bow,\nBut wisdom that few knights know.\nStudy well the ancient lore,\nOr fall before the final door.\"\n\n*The humming stops abruptly...*", hint: 'The final trial tests wisdom, not combat - study tournament history' },
+        { riddle: "🎭 *The crowd's cheers form strange words...*\n\n\"Ambitious fighter, understand:\n\nThe princess watches from on high,\nHer favor sought by every eye.\nBut she admires not just might,\nAlso mercy, honor, right.\nSlay your foes and lose her heart,\nShow compassion, win the part.\"\n\n*The crowd returns to normal cheering...*", hint: 'Show mercy to defeated opponents to win the princess\'s favor' },
+        { riddle: "🎭 *Your opponent's shadow speaks to you...*\n\n\"Combatant of fierce renown:\n\nThe king's own nephew fights today,\nBut his father plots dark play.\nIf the boy should win the crown,\nThe kingdom's peace will tumble down.\nThrow the match or face the truth,\nThat honor may doom this youth.\"\n\n*The shadow returns to normal form...*", hint: 'Defeating the king\'s nephew may trigger a coup' }
+    ],
+    'goblin-raiders': [
+        { riddle: "🎭 *Smoke from a burned farm forms shapes...*\n\n\"Defender of the innocent, heed:\n\nThe goblin horde seems without end,\nBut cut the head and all will bend.\nTheir warchief hides in cave of stone,\nProtected by his cursed throne.\nDestroy the throne, break his power,\nAnd goblins flee within the hour.\"\n\n*The smoke disperses in the wind...*", hint: 'Destroy the warchief\'s throne to break his control' },
+        { riddle: "🎭 *Tracks in the mud spell out words...*\n\n\"Tracker of the green-skinned foe:\n\nThe raids come not from mere greed,\nBut to feed a greater need.\nSomething drives them from their home,\nA darker force makes them roam.\nFind what haunts their mountain deep,\nAnd eternal peace you'll reap.\"\n\n*Rain washes the words away...*", hint: 'Something worse is driving the goblins from their home' },
+        { riddle: "🎭 *A captured goblin's eyes glow strangely...*\n\n\"Warrior facing endless green:\n\nNot all goblins love the fight,\nSome would flee into the night.\nFind their shaman, old and wise,\nShe knows truth beneath the lies.\nMake alliance, strange but true,\nAnd goblin rebels fight for you.\"\n\n*The glow fades, the goblin confused...*", hint: 'Ally with the goblin shaman to turn some goblins against the warchief' },
+        { riddle: "🎭 *Flames in the campfire form faces...*\n\n\"Protector of human lands:\n\nThe merchants cry of stolen gold,\nBut there's more than what they've told.\nThe caravans they claim were pure,\nCarried cargo most impure.\nGoblins steal what once was theirs,\nStolen first by merchant bears.\"\n\n*The flames return to normal...*", hint: 'The merchants might have stolen from the goblins first' }
+    ]
+};
+const ABILITY_DESCRIPTIONS = {
+    // Fighter abilities
+    'Power Strike': 'A devastating melee attack that deals extra damage. Costs energy but hits harder than a normal strike.',
+    'Defensive Stance': 'Adopt a defensive posture, greatly increasing your armor class and damage reduction for a short time.',
+    'Weapon Master': 'Your expertise with weapons grants you bonus attack rolls and critical hit chance with all weapons.',
+    
+    // Wizard spells
+    'Fireball': 'Launch a blazing sphere of fire that explodes on impact, dealing massive fire damage to enemies in an area.',
+    'Magic Missile': 'Conjure glowing darts of magical force that automatically hit their target, dealing guaranteed damage.',
+    'Shield Spell': 'Create an invisible barrier of magical force that increases your AC and blocks incoming attacks.',
+    'Detect Magic': 'Sense the presence of magic within 30 feet, revealing hidden enchantments, traps, and magical auras.',
+    
+    // Rogue abilities
+    'Backstab': 'Strike from the shadows, dealing massive bonus damage when attacking an unaware or flanked enemy.',
+    'Hide in Shadows': 'Melt into darkness, becoming nearly invisible to enemies. Grants advantage on your next attack.',
+    'Lockpicking': 'Use your thieves\' tools to unlock doors, chests, and mechanisms without needing a key.',
+    'Poison Strike': 'Coat your blade with deadly toxin, dealing damage over time and weakening your target.',
+    
+    // Cleric spells
+    'Heal': 'Channel divine energy to restore a significant amount of hit points to yourself or an ally.',
+    'Sacred Flame': 'Call down radiant fire from the heavens to burn enemies with holy power. Extra damage against undead.',
+    'Bless': 'Invoke divine favor, granting you and allies bonus to attack rolls and saving throws.',
+    'Turn Undead': 'Present your holy symbol, forcing undead creatures to flee in terror or be destroyed.',
+    
+    // Ranger abilities
+    'Precise Shot': 'Take careful aim for a guaranteed critical hit with your bow or crossbow.',
+    'Track Prey': 'Study tracks and signs to locate enemies, giving you advantage on finding and ambushing targets.',
+    'Animal Companion': 'Summon a loyal beast (wolf, hawk, or bear) to fight alongside you in battle.',
+    'Camouflage': 'Blend into natural surroundings, becoming nearly invisible to enemies in wilderness areas.',
+    
+    // Paladin abilities
+    'Holy Strike': 'Infuse your weapon with radiant divine energy, dealing extra holy damage to evil creatures.',
+    'Healing Hands': 'Lay your hands on a wounded creature, channeling divine power to restore their health.',
+    'Divine Shield': 'Surround yourself with holy light, granting temporary hit points and resistance to damage.',
+    'Smite Evil': 'Call upon your deity to deliver devastating damage against fiends, undead, and evil beings.',
+    
+    // Barbarian abilities
+    'Rage': 'Enter a battle fury, gaining bonus damage, resistance to physical attacks, and advantage on strength checks.',
+    'Brutal Strike': 'Unleash your raw power in a single devastating blow that can cleave through armor.',
+    'Intimidating Presence': 'Roar and flex your muscles, potentially frightening enemies into surrendering or fleeing.',
+    'Danger Sense': 'Your primal instincts warn you of threats, granting advantage on avoiding traps and ambushes.',
+    
+    // Warlock abilities
+    'Eldritch Blast': 'Fire beams of crackling eldritch energy at your foes. Can be cast repeatedly without consuming spell slots.',
+    'Hex': 'Place a curse on an enemy, dealing extra necrotic damage and giving them disadvantage on ability checks.',
+    'Dark Pact': 'Call upon your otherworldly patron for power, temporarily boosting all your magical abilities.',
+    'Summon Familiar': 'Conjure a magical creature (imp, sprite, or raven) to serve as your spy and helper.',
+    
+    // Monk abilities
+    'Flurry of Blows': 'Strike with blinding speed, making multiple unarmed attacks in rapid succession.',
+    'Patient Defense': 'Enter a defensive kata, dodging incoming attacks and gaining advantage on saving throws.',
+    'Stunning Strike': 'Strike pressure points to stun your opponent, leaving them unable to act for a turn.',
+    'Deflect Missiles': 'Catch arrows, bolts, and thrown weapons out of the air, then throw them back at enemies.',
+    
+    // Druid abilities
+    'Wild Shape': 'Transform into a beast (wolf, bear, eagle, or cat), gaining their abilities and stats.',
+    'Entangle': 'Cause vines and roots to erupt from the ground, restraining enemies and making the area difficult terrain.',
+    'Healing Word': 'Speak a word of primal power to heal an ally from a distance without using an action.',
+    'Call Lightning': 'Summon a storm cloud that rains down lightning bolts on your enemies.',
+    
+    // Bard abilities
+    'Inspire Courage': 'Perform an inspiring song or speech, granting allies bonus to attack rolls and saving throws.',
+    'Vicious Mockery': 'Insult an enemy with magical words, dealing psychic damage and giving them disadvantage on attacks.',
+    'Healing Song': 'Perform a soothing melody that restores hit points to all nearby allies.',
+    'Charm Person': 'Use your charisma and magic to make a humanoid regard you as a trusted friend.',
+    
+    // Sorcerer abilities
+    'Chaos Bolt': 'Unleash wild, chaotic energy that can chain between multiple targets with unpredictable effects.',
+    'Quickened Spell': 'Use metamagic to cast a spell as a bonus action, allowing you to cast two spells in one turn.',
+    'Twinned Spell': 'Use metamagic to target two creatures with a single-target spell, doubling your impact.',
+    'Empowered Magic': 'Channel your innate power to reroll damage dice and maximize your spell damage.',
+    
+    // Necromancer abilities
+    'Raise Undead': 'Animate a corpse to create a zombie or skeleton servant that obeys your commands.',
+    'Life Drain': 'Siphon the life force from an enemy, dealing necrotic damage and healing yourself.',
+    'Death Touch': 'Channel negative energy through your touch, withering flesh and draining vitality.',
+    'Soul Harvest': 'Extract the soul from a dying creature, gaining temporary power and dark knowledge.',
+    
+    // Alchemist abilities
+    'Throw Explosive': 'Hurl an alchemical bomb that explodes on impact, dealing fire or acid damage in an area.',
+    'Healing Elixir': 'Drink or administer a quickly-brewed potion that restores health and removes minor ailments.',
+    'Acid Splash': 'Fling a vial of corrosive acid that eats through armor and deals ongoing damage.',
+    'Transmute Material': 'Use alchemy to temporarily change one material into another (stone to mud, etc.).',
+    
+    // Assassin abilities
+    'Assassinate': 'Deal massive critical damage when attacking a surprised or unaware target.',
+    'Poison Master': 'Apply deadly poisons to your weapons that deal ongoing damage and can paralyze victims.',
+    'Shadow Step': 'Teleport through shadows from one dark area to another within range.',
+    'Death From Above': 'Strike from an elevated position, dealing bonus damage and potentially stunning your target.',
+    
+    // Berserker abilities
+    'Berserk Frenzy': 'Enter an unstoppable rage, gaining extra attacks and immunity to fear and charm effects.',
+    'Savage Strike': 'Attack with reckless abandon, sacrificing defense for devastating offensive power.',
+    'Bloodlust': 'Gain health and attack power for each enemy you slay, growing stronger as battle continues.',
+    'Shatter Armor': 'Strike with such force that you damage or destroy your enemy\'s armor, reducing their AC.',
+    
+    // Summoner abilities
+    'Summon Beast': 'Call forth a magical beast (wolf, bear, or eagle) to fight alongside you.',
+    'Summon Elemental': 'Conjure an elemental creature of fire, water, earth, or air to serve you.',
+    'Summon Demon': 'Bind a demon from the lower planes to do your bidding (risky but powerful).',
+    'Empowered Summon': 'Strengthen your summoned creatures, giving them bonus health and attack power.',
+    
+    // Spellblade abilities
+    'Flame Blade': 'Ignite your weapon with fire, dealing extra fire damage and potentially setting enemies ablaze.',
+    'Frost Strike': 'Freeze your blade with ice magic, slowing enemies and dealing cold damage.',
+    'Lightning Slash': 'Channel lightning through your weapon, striking with electrical fury that can chain to nearby foes.',
+    'Spell Parry': 'Use your enchanted blade to deflect incoming spells back at their caster.',
+    
+    // Shadowdancer abilities
+    'Shadow Strike': 'Attack from the shadows, teleporting to your target and striking with bonus damage.',
+    'Darkness Veil': 'Create an area of magical darkness that only you can see through.',
+    'Shadow Clone': 'Create illusory duplicates of yourself that confuse enemies and can absorb attacks.',
+    'Umbral Step': 'Step through the shadow realm, teleporting short distances and avoiding attacks.',
+    
+    // Elementalist abilities
+    'Inferno': 'Create a massive wall of fire that damages and blocks enemies while protecting allies.',
+    'Tidal Wave': 'Summon a crushing wave of water that knocks down and damages all enemies in a line.',
+    'Cyclone': 'Conjure a whirlwind that lifts enemies into the air and hurls them around the battlefield.',
+    'Earthquake': 'Strike the ground to create tremors that knock enemies prone and create difficult terrain.',
+    
+    // Inquisitor abilities
+    'Smite Heretic': 'Channel divine wrath to deal massive radiant damage to evil or unholy creatures.',
+    'Truth Sense': 'Detect lies and deception, seeing through illusions and forcing truth from creatures.',
+    'Holy Interrogation': 'Use divine power to extract information and confessions from unwilling subjects.',
+    'Purging Flames': 'Burn away curses, diseases, and evil magic with holy fire.',
+    
+    // Beastmaster abilities
+    'Beast Bond': 'Form a magical connection with your animal companion, sharing senses and communicating telepathically.',
+    'Primal Fury': 'Both you and your beast companion enter a rage, gaining bonus damage and speed.',
+    'Command Beast': 'Give tactical orders to your companion, allowing it to take special actions in combat.',
+    'Multi-Attack': 'Coordinate with your beast to strike the same target simultaneously for devastating damage.',
+    
+    // Artificer abilities
+    'Arcane Jolt': 'Channel magic through your artificer weapons, dealing extra force damage or healing an ally.',
+    'Flash of Genius': 'Use your brilliant intellect to add your intelligence bonus to saving throws or ability checks.',
+    'Replicate Magic Item': 'Craft temporary magical items using your infusion abilities.',
+    'Steel Defender': 'Create a mechanical guardian that protects you and can be repaired if destroyed.',
+    
+    // Blood Hunter abilities
+    'Crimson Rite': 'Imbue your weapon with hemocraft magic, sacrificing HP to deal bonus damage of various types.',
+    'Blood Curse': 'Invoke blood magic to curse an enemy, hindering their abilities or amplifying your attacks.',
+    'Brand of Castigation': 'Mark an enemy with your blood, making them easier to track and vulnerable to your attacks.',
+    'Hunter\'s Bane': 'Your training grants you resistance to poison and advantage when fighting supernatural creatures.'
+};
 // Cleanup function for game state
 function cleanupGameState() {
     // Clear combat timeout
@@ -46,7 +229,6 @@ function cleanupGameState() {
     gameState.waitingForAttackChoice = false;
     gameState.scrollPending = false;
 }
-
 let gameState = {
     player: null,
     scenario: null,
@@ -75,7 +257,9 @@ let gameState = {
         currentChapter: 1, // Story progression chapter
         chapterProgress: 0, // Progress within current chapter (0-100)
         mainQuestStage: 'beginning', // beginning, rising, climax, resolution
-        scenarioKey: null
+        scenarioKey: null,
+        riddlesGiven: [], // Track which riddles have been given
+        actionsSinceLastRiddle: 0 // Count actions between riddles
     },
     narrativeState: {
         tension: 'low', // low, medium, high, critical
@@ -86,7 +270,6 @@ let gameState = {
         usedDiscoveries: [] // Track used discovery events
     }
 };
-
 // Scenario-specific story events for variety
 const STORY_EVENTS = {
     'dragon-quest': {
@@ -175,7 +358,6 @@ const STORY_EVENTS = {
         ]
     }
 };
-
 // Function to get story event based on progress
 function getStoryEvent() {
     const scenarioKey = gameState.storyContext.scenarioKey;
@@ -213,7 +395,6 @@ function getStoryEvent() {
     
     return event;
 }
-
 // Character Class
 class Character {
     constructor(name, race, charClass) {
@@ -287,30 +468,31 @@ class Character {
             this.gold = scenarioData.gold;
         }
     }
-
     takeDamage(damage) {
         const actualDamage = Math.max(0, damage - this.defense);
         this.hp -= actualDamage;
+        // Ensure HP doesn't go below 0
+        this.hp = Math.max(0, this.hp);
         return actualDamage;
     }
-
     heal(amount) {
         const healed = Math.min(amount, this.maxHp - this.hp);
         this.hp = Math.min(this.maxHp, this.hp + amount);
         return healed;
     }
-
     gainExperience(exp) {
         this.experience += exp;
-        if (this.experience >= this.expToLevel) {
+        // Handle multiple level-ups if player gains a lot of XP at once
+        while (this.experience >= this.expToLevel) {
             this.levelUp();
         }
     }
-
     levelUp() {
         this.level++;
         this.experience -= this.expToLevel;
         this.expToLevel = Math.floor(this.expToLevel * 1.5);
+        
+        // Base stat increases
         this.maxHp += 20;
         this.hp = this.maxHp;
         this.maxEnergy += 15;
@@ -318,11 +500,159 @@ class Character {
         this.attack += 3;
         this.defense += 2;
         
-        addStory(`🎉 **Level Up! You are now Level ${this.level}!**\n\nYour powers grow stronger.`, 'narrator');
+        let levelUpMessage = `🎉 **LEVEL UP! You are now Level ${this.level}!**\n\n`;
+        levelUpMessage += `📊 **Base Stats Increased:**\n`;
+        levelUpMessage += `• HP: +20 (${this.maxHp})\n`;
+        levelUpMessage += `• Energy: +15 (${this.maxEnergy})\n`;
+        levelUpMessage += `• Attack: +3 (${this.attack})\n`;
+        levelUpMessage += `• Defense: +2 (${this.defense})\n\n`;
+        
+        // Race-specific upgrades
+        const raceUpgrade = this.getRacialLevelUpBonus();
+        if (raceUpgrade) {
+            const raceName = (RACES[this.race]?.name || this.race || 'Unknown');
+            levelUpMessage += `🧬 **${raceName} Racial Bonus:**\n${raceUpgrade}\n\n`;
+        }
+        
+        // Class-specific upgrades
+        const classUpgrade = this.getClassLevelUpBonus();
+        if (classUpgrade) {
+            const className = (CLASSES[this.charClass]?.name || this.charClass || 'Adventurer');
+            levelUpMessage += `⚔️ **${className} Class Bonus:**\n${classUpgrade}\n\n`;
+        }
+        
+        // Learn new abilities at certain levels
+        const newAbility = this.unlockLevelAbility();
+        if (newAbility) {
+            levelUpMessage += `✨ **New Ability Unlocked:** ${newAbility}\n\n`;
+        }
+        
+        levelUpMessage += `Your journey continues with greater power!`;
+        
+        addStory(levelUpMessage, 'narrator');
         updateStats();
     }
+    
+    getRacialLevelUpBonus() {
+        const race = RACES[this.race];
+        if (!race) return null;
+        
+        // Every 2 levels, gain racial bonuses
+        if (this.level % 2 === 0) {
+            const bonuses = race.abilityBonuses || {};
+            let message = '';
+            
+            if (bonuses.strength) {
+                this.attack += 1;
+                message += `• Strength bonus: +1 Attack\n`;
+            }
+            if (bonuses.dexterity) {
+                this.ac += 1;
+                message += `• Dexterity bonus: +1 AC\n`;
+            }
+            if (bonuses.constitution) {
+                this.maxHp += 10;
+                this.hp += 10;
+                message += `• Constitution bonus: +10 Max HP\n`;
+            }
+            if (bonuses.intelligence || bonuses.wisdom) {
+                this.maxEnergy += 10;
+                this.energy += 10;
+                message += `• Mental bonus: +10 Max Energy\n`;
+            }
+            
+            // Special racial trait enhancements
+            if (this.level === 4) {
+                message += `• Your racial traits grow stronger!\n`;
+            }
+            
+            return message || null;
+        }
+        return null;
+    }
+    
+    getClassLevelUpBonus() {
+        const classData = CLASSES[this.charClass];
+        if (!classData) return null;
+        
+        let message = '';
+        
+        // Class-specific bonuses on even levels (alternating with racial bonuses)
+        if (this.level % 2 === 1) {
+            switch (this.charClass) {
+                case 'warrior':
+                case 'fighter':
+                case 'barbarian':
+                case 'paladin':
+                    this.attack += 2;
+                    this.defense += 1;
+                    message = `• Martial training: +2 Attack, +1 Defense\n`;
+                    break;
+                    
+                case 'wizard':
+                case 'sorcerer':
+                case 'warlock':
+                    this.maxEnergy += 20;
+                    this.energy += 20;
+                    message = `• Arcane mastery: +20 Max Energy\n• Spell damage increased\n`;
+                    break;
+                    
+                case 'rogue':
+                case 'ranger':
+                case 'monk':
+                    this.attack += 1;
+                    this.ac += 1;
+                    message = `• Agile combatant: +1 Attack, +1 AC\n• Critical hit chance increased\n`;
+                    break;
+                    
+                case 'cleric':
+                case 'druid':
+                case 'bard':
+                    this.maxHp += 10;
+                    this.hp += 10;
+                    this.maxEnergy += 10;
+                    this.energy += 10;
+                    message = `• Divine/Nature power: +10 HP, +10 Energy\n• Healing abilities strengthened\n`;
+                    break;
+            }
+        }
+        
+        // Major class milestone bonuses
+        if (this.level === 5) {
+            message += `• **MILESTONE:** Extra attack or powerful spell unlocked!\n`;
+        }
+        if (this.level === 10) {
+            message += `• **MILESTONE:** Class mastery feature gained!\n`;
+        }
+        
+        return message || null;
+    }
+    
+    unlockLevelAbility() {
+        const classData = CLASSES[this.charClass];
+        if (!classData || !classData.abilities) return null;
+        
+        // Initialize abilities array if it doesn't exist
+        if (!this.abilities) {
+            this.abilities = [];
+        }
+        
+        // Check if there are abilities not yet learned
+        const availableAbilities = classData.abilities.filter(ability => 
+            !this.abilities.includes(ability)
+        );
+        
+        // Unlock new ability every 3 levels
+        if (this.level % 3 === 0 && availableAbilities.length > 0) {
+            const newAbility = availableAbilities[0];
+            this.abilities.push(newAbility);
+            const abilityDesc = ABILITY_DESCRIPTIONS[newAbility] || 'A powerful new technique';
+            return `**${newAbility}** - ${abilityDesc}`;
+        }
+        
+        return null;
+    }
 }
-
 // D&D Races Database
 const RACES = {
         aarakocra: {
@@ -331,9 +661,8 @@ const RACES = {
             abilityBonuses: { dexterity: 2, wisdom: 1 },
             traits: ['Flight', 'Keen Sight', 'Talons'],
             size: 'Medium',
-            // (Removed duplicate tortle, tabaxi, goblin entries)
             speed: 30,
-            languages: ['Common', 'Tabaxi']
+            languages: ['Common', 'Aarakocra', 'Auran']
         },
         kenku: {
             name: 'Kenku',
@@ -587,7 +916,7 @@ const RACES = {
         speed: 25,
         languages: ['Common', 'Gnomish']
     },
-    'half-elf': {
+    half_elf: {
         name: 'Half-Elf',
         description: 'Half-elves combine human ambition with elven grace, walking between two worlds.',
         abilityBonuses: { charisma: 2, dexterity: 1, intelligence: 1 },
@@ -596,7 +925,7 @@ const RACES = {
         speed: 30,
         languages: ['Common', 'Elvish', 'One extra']
     },
-    'half-orc': {
+    half_orc: {
         name: 'Half-Orc',
         description: 'Half-orcs combine orcish strength with human tenacity, often struggling for acceptance.',
         abilityBonuses: { strength: 2, constitution: 1 },
@@ -613,9 +942,26 @@ const RACES = {
         size: 'Medium',
         speed: 30,
         languages: ['Common', 'Infernal']
+    },
+    genasi: {
+        name: 'Genasi',
+        description: 'Genasi are planetouched beings, infused with elemental power from the Inner Planes.',
+        abilityBonuses: { constitution: 2, any: 1 },
+        traits: ['Elemental Resistance', 'Elemental Magic', 'Unending Breath'],
+        size: 'Medium',
+        speed: 30,
+        languages: ['Common', 'Primordial']
+    },
+    aasimar: {
+        name: 'Aasimar',
+        description: 'Aasimar bear celestial blood, marked by divine radiance and inner light.',
+        abilityBonuses: { charisma: 2, wisdom: 1 },
+        traits: ['Darkvision', 'Celestial Resistance', 'Healing Hands', 'Light Bearer'],
+        size: 'Medium',
+        speed: 30,
+        languages: ['Common', 'Celestial']
     }
 };
-
 // D&D Classes Database
 const CLASSES = {
         artificer: {
@@ -907,7 +1253,6 @@ const CLASSES = {
         proficiencies: ['Light & Medium Armor', 'Simple & Martial Weapons', 'Animal Handling', 'Survival', 'Nature']
     }
 };
-
 // NPC System - Diverse characters with backstories, emotions, and motivations
 const NPCS_DATABASE = {
     // Helpful NPCs
@@ -1080,7 +1425,6 @@ const NPCS_DATABASE = {
         }
     }
 };
-
 // Starting Towns for each scenario
 const STARTING_TOWNS = {
     'dragon-quest': {
@@ -1129,31 +1473,23 @@ const STARTING_TOWNS = {
         hooks: 'Marcus knows the wilderness. The Maw hunts nearby. Crash site has vital supplies.'
     }
 };
-
 // Scenarios Database with Character Setup
 const SCENARIOS = {
     'dragon-quest': {
         title: 'The Dragon\'s Awakening',
         characterClass: 'Dragon Slayer',
         intro: `🐉 **THE DRAGON'S AWAKENING**
-
 *The sky bleeds crimson. Smoke rises from burning villages. The ancient dragon Valdrath has awakened from centuries of slumber, and his fury knows no bounds.*
-
 **WHO YOU ARE:**
 You are a legendary Dragon Slayer - one of the last of your order. Your Dragonslayer Sword was forged in dragonfire and quenched in the blood of wyrms. Your Shield of Ages has protected you through countless battles. Heavy armor bears the scars of talon strikes. You've trained your entire life for this moment.
-
 **YOUR MISSION:**
 Destroy Valdrath before he reduces the kingdom to ash. Find his lair in the Scorched Mountains and end his reign of terror. The fate of thousands rests on your blade.
-
 **THE SITUATION:**
 You stand at the edge of Scorched Valley. The dragon's roar shakes the mountains. Smoke billows from his lair above. Three paths lie before you:
-
 📍 **Mountain Pass** - The direct route. Treacherous cliffs lead straight to the dragon's lair. Fast but deadly.
 📍 **Ancient Forest** - Home of Sage Thornwick, who studied dragons for decades. He may know Valdrath's weakness.
 📍 **Ruined Temple** - Whispers speak of sacred dragonslayer weapons blessed by ancient gods, hidden in these ruins.
-
 The sun sets. Valdrath grows stronger at night. Time is running out.
-
 **What do you do?**`,
         actions: ['Take the mountain pass', 'Seek the sage', 'Search the temple', 'Examine your gear'],
         stats: { maxHp: 140, hp: 140, maxEnergy: 80, energy: 80, attack: 14, defense: 9 },
@@ -1165,24 +1501,17 @@ The sun sets. Valdrath grows stronger at night. Time is running out.
         title: 'Curse of the Lost Kingdom',
         characterClass: 'Shadow Hunter',
         intro: `🌑 **CURSE OF THE LOST KINGDOM**
-
 *Fifty years ago, the prosperous Kingdom of Aethermoor fell to darkness. A terrible curse transformed its people into shadows. Now the curse spreads beyond the borders, consuming everything in its path.*
-
 **WHO YOU ARE:**
 You are a Shadow Hunter - trained by the Order of Twilight to combat supernatural evil. Your Blessed Crossbow fires bolts that burn shadow creatures. Your Sacred Lantern reveals what darkness hides. You walk the line between light and dark, immune to corruption but not to death.
-
 **YOUR MISSION:**
 Find the Crown of Eternal Light hidden deep within the cursed palace. It's the only artifact powerful enough to break the curse. But there's more - your sister Elena was taken by the shadow plague three days ago. If you don't reach the Crown soon, she'll be lost forever.
-
 **THE SITUATION:**
 You stand before Aethermoor's broken gates. The city is a graveyard of shadows - buildings stand intact but empty, streets echo with phantom whispers. Shadow creatures prowl in the darkness.
-
 📍 **Cursed Palace** (North) - Where King Aldric fell. The Crown lies in the throne room, guarded by the Shadow King.
 📍 **Survivor Camp** (East) - Torchlight flickers. A handful of refugees cling to life. They might have information.
 📍 **Ancient Library** (West) - The tower still stands. Records might reveal the curse's origin and weaknesses.
-
 Your Sacred Lantern flickers. Shadows gather. Elena's time runs short.
-
 **What do you do?**`,
         actions: ['Head to the palace', 'Check the survivor camp', 'Visit the library', 'Search nearby homes'],
         stats: { maxHp: 110, hp: 110, maxEnergy: 100, energy: 100, attack: 11, defense: 6 },
@@ -1194,26 +1523,18 @@ Your Sacred Lantern flickers. Shadows gather. Elena's time runs short.
         title: 'Thieves\' Guild Uprising',
         characterClass: 'Master Thief',
         intro: `🗡️ **THIEVES' GUILD UPRISING**
-
 *Last night, Corvin the Shadowmaster - Guildmaster and your mentor - was found dead in his locked chambers. No signs of forced entry. No witnesses. The Thieves' Guild erupts into chaos as three factions clash for control.*
-
 **WHO YOU ARE:**
 You are Corvin's chosen apprentice - the best thief in the city. Your Twin Daggers have ended contracts worth thousands. Your lockpicks have opened every vault from the palace to the merchant quarter. You move through shadows like smoke, strike like lightning, and vanish before guards blink.
-
 **YOUR MISSION:**
 Uncover who murdered Corvin and why. He was untouchable - his death means something bigger is happening. In his hand, you found a blood-smeared note: "Trust no one. The real treasure isn't gold." What did he discover? What got him killed?
-
 **THE SITUATION:**
 The Guild safehouse is in chaos. Three factions war for control:
-
 ⚔️ **Kara the Knife** - Corvin's lieutenant. Brutal, loyal, demands you choose her side immediately.
 🌙 **Midnight** - Mysterious assassin. Works from shadows. Whispers: "We should talk. Privately."
 💰 **The Coin Masters** - Want to turn the Guild into a business. Offering gold for your support.
-
 Corvin's chambers are sealed by the city guard. Evidence could be destroyed. Bodies pile up as factions clash. The Guild teeters on the edge of destruction.
-
 Time to choose: Investigate the murder, pick a side, or forge your own path?
-
 **What do you do?**`,
         actions: ['Investigate the murder', 'Talk to Kara', 'Meet Midnight', 'Search for the treasure'],
         stats: { maxHp: 100, hp: 100, maxEnergy: 110, energy: 110, attack: 13, defense: 5 },
@@ -1225,25 +1546,18 @@ Time to choose: Investigate the murder, pick a side, or forge your own path?
         title: 'Arcane Awakening',
         characterClass: 'Awakened Mage',
         intro: `✨ **ARCANE AWAKENING**
-
 *Yesterday morning you were normal. By noon, you accidentally levitated your entire house. By evening, Magistra Elara appeared at your door with an urgent offer: "Come to the Celestial Academy. Now. Before you kill someone - or worse, yourself."*
-
 **WHO YOU ARE:**
 You are Newly Awakened - born with dormant magic that just ignited. Raw arcane power flows through you, untrained and dangerous. Energy crackles visibly around your hands. A Mystic Grimoire materialized when you first cast. You can feel magic everywhere - living auras, ley lines, enchantments. Your potential is terrifying and limitless.
-
 **YOUR MISSION:**
 Learn to control your power before it consumes you. Untrained mages either burn out, go mad, or accidentally destroy everything they love. The Academy can teach you mastery - but at what cost? And why does everyone seem so nervous around you?
-
 **THE SITUATION:**
 You stand in the Grand Courtyard of the Celestial Academy. Crystal spires pierce the clouds. Hundreds of mages-in-training hurry between classes. Your magical aura is visible - a glowing nimbus that marks you as awakened. Students whisper and point. Some look awed. Others look afraid.
-
 📍 **Talk to Students** - They're whispering about you. Some seem friendly. Others hostile. What do they know?
 📍 **Shadowy Alcove** - Someone frantically gestures for you to come over. They keep looking around nervously.
 📍 **Explore the Academy** - Massive library, training halls, forbidden sections. So much to discover.
 📍 **Test Your Magic** - You can feel the power building. What are you truly capable of?
-
 Magistra Elara vanished after bringing you here. Your aura pulses stronger. Something feels wrong.
-
 **What do you do?**`,
         actions: ['Talk to students', 'Check the alcove', 'Explore the academy', 'Try your magic'],
         stats: { maxHp: 85, hp: 85, maxEnergy: 150, energy: 150, attack: 16, defense: 3 },
@@ -1255,27 +1569,19 @@ Magistra Elara vanished after bringing you here. Your aura pulses stronger. Some
         title: 'Wilderness Survival',
         characterClass: 'Survivor',
         intro: `🏕️ **WILDERNESS SURVIVAL**
-
 *Three days ago, the airship Skybreaker exploded in mid-flight. You watched everyone else die as you fell through the canopy. Somehow, you survived. Now you're alone in uncharted wilderness, injured, and running out of supplies.*
-
 **WHO YOU ARE:**
 You are a Seasoned Explorer - you've survived frozen tundras, scorching deserts, and monster-infested swamps. Your Survival Knife has saved your life countless times. You've fashioned a Makeshift Spear from wreckage. You know which plants are edible, how to track game, how to fight when cornered. But this wilderness is different. Wrong.
-
 **YOUR MISSION:**
 Survive. Find civilization or make contact. The crash site's emergency beacon might still work - if you can repair it. But first: find food, clean water, shelter. Treat your wounds. And figure out what's making those sounds at night.
-
 **THE SITUATION:**
 You're wounded (health not at max), exhausted (energy low), and nearly out of supplies. The crash site still smolders behind you. Dense forest surrounds you. Mountains loom to the north. You hear running water to the east.
-
 Last night, you heard howls unlike any wolf. This morning, you found tracks near your camp - six-toed, clawed, massive. Something is hunting in these woods. And it knows you're here.
-
 📍 **Follow Tracks to River** - Water means life. The tracks lead that direction. Risky but necessary.
 📍 **Search Crash Site** - The emergency beacon might work. Maybe salvage food, medical supplies, weapons.
 📍 **Build Signal Fire** - If anyone's searching, smoke could save you. But it'll also attract attention.
 📍 **Hunt for Food** - Your supplies won't last another day. Time to track game. Carefully.
-
 The sun sets in a few hours. You do NOT want to be unprepared when darkness falls.
-
 **What do you do?**`,
         actions: ['Follow tracks to river', 'Search crash site', 'Build signal fire', 'Hunt for food'],
         stats: { maxHp: 120, hp: 95, maxEnergy: 90, energy: 70, attack: 10, defense: 7 },
@@ -1294,7 +1600,6 @@ The sun sets in a few hours. You do NOT want to be unprepared when darkness fall
         gold: 100
     }
 };
-
 // Story Generation
 // Location-based monster pools
 const ENEMIES_BY_LOCATION = {
@@ -1328,7 +1633,6 @@ const ENEMIES_BY_LOCATION = {
         hard: ['Lich', 'Ancient Vampire', 'Death Knight', 'Dracolich']
     }
 };
-
 const ENEMIES = [
     // Mindless creatures (Intelligence 1)
     { name: 'Zombie', intelligence: 1, canSpeak: false },
@@ -1421,7 +1725,6 @@ const ENEMIES = [
         }
     }
 ];
-
 // Story Context Tracking Functions
 function trackAction(actionType, actionText) {
     // Add to recent actions (keep last 5)
@@ -1444,7 +1747,6 @@ function trackAction(actionType, actionText) {
         gameState.narrativeState.tension = 'medium';
     }
 }
-
 function trackEnemyDefeated(enemyName) {
     gameState.storyContext.enemiesDefeated.push({
         name: enemyName,
@@ -1456,7 +1758,6 @@ function trackEnemyDefeated(enemyName) {
         gameState.storyContext.questHints.push('your growing reputation');
     }
 }
-
 function trackMoralChoice(choice) {
     if (choice === 'merciful' || choice === 'negotiate_success' || choice === 'help') {
         gameState.storyContext.moralityScore++;
@@ -1466,7 +1767,6 @@ function trackMoralChoice(choice) {
         gameState.storyContext.keyDecisions.push({ type: 'evil', turn: gameState.turnCount });
     }
 }
-
 function getPlayerReputation() {
     const defeatedCount = gameState.storyContext.enemiesDefeated.length;
     const morality = gameState.storyContext.moralityScore;
@@ -1479,7 +1779,6 @@ function getPlayerReputation() {
     if (morality < -2) return 'dark wanderer';
     return 'mysterious adventurer';
 }
-
 function generateContextualNarrative() {
     const player = gameState.player;
     const reputation = getPlayerReputation();
@@ -1503,7 +1802,64 @@ function generateContextualNarrative() {
     
     return narratives;
 }
-
+// ==================== DUNGEON MASTER RIDDLE SYSTEM ====================
+function deliverMysteriousRiddle() {
+    const scenarioKey = gameState.storyContext?.scenarioKey;
+    if (!scenarioKey || !SCENARIO_RIDDLES[scenarioKey]) {
+        return null; // No riddles for this scenario or no scenario selected
+    }
+    
+    const riddlePool = SCENARIO_RIDDLES[scenarioKey];
+    const availableRiddles = riddlePool.filter((_, index) => 
+        !gameState.storyContext.riddlesGiven.includes(index)
+    );
+    
+    // If all riddles have been given, don't give more
+    if (availableRiddles.length === 0) {
+        return null;
+    }
+    
+    // Pick a random riddle from available ones
+    const riddleIndex = Math.floor(Math.random() * riddlePool.length);
+    
+    // Make sure we haven't given this exact riddle
+    if (gameState.storyContext.riddlesGiven.includes(riddleIndex)) {
+        // Try again with a different one
+        for (let i = 0; i < riddlePool.length; i++) {
+            if (!gameState.storyContext.riddlesGiven.includes(i)) {
+                gameState.storyContext.riddlesGiven.push(i);
+                return riddlePool[i].riddle;
+            }
+        }
+        return null;
+    }
+    
+    // Mark this riddle as given
+    gameState.storyContext.riddlesGiven.push(riddleIndex);
+    return riddlePool[riddleIndex].riddle;
+}
+function checkAndDeliverRiddle() {
+    // Only deliver riddles if:
+    // 1. Player has chosen a scenario
+    // 2. Not currently in combat (riddles during combat are distracting)
+    // 3. Enough actions have passed since last riddle
+    
+    if (!gameState.storyContext?.scenarioKey) return null;
+    if (gameState.inCombat) return null;
+    
+    // Increment action counter
+    gameState.storyContext.actionsSinceLastRiddle++;
+    
+    // Deliver riddle every 5-8 actions (random to be unpredictable)
+    const actionThreshold = 5 + Math.floor(Math.random() * 4); // 5-8 actions
+    
+    if (gameState.storyContext.actionsSinceLastRiddle >= actionThreshold) {
+        gameState.storyContext.actionsSinceLastRiddle = 0; // Reset counter
+        return deliverMysteriousRiddle();
+    }
+    
+    return null;
+}
 // ==================== DUNGEON MASTER Q&A SYSTEM ====================
 function generateDungeonMasterResponse(question, player) {
     const input = question.toLowerCase();
@@ -1545,16 +1901,83 @@ function generateDungeonMasterResponse(question, player) {
             response += `For your current quest, try exploring, searching for clues, or talking to people you meet.`;
         }
     }
-    // Questions about abilities
-    else if (input.includes('what are my abilities') || input.includes('what can my') || input.includes('my abilities')) {
-        response += `As a **${charClass.name}**, your abilities include:\n\n`;
-        if (player.abilities && player.abilities.length > 0) {
-            player.abilities.forEach(ability => {
-                response += `✨ **${ability}**\n`;
-            });
-            response += `\nUse them by typing "use [ability name]" during or outside of combat!`;
+    // Questions about abilities or spells
+    else if (input.includes('what are my abilities') || input.includes('what can my') || input.includes('my abilities') ||
+             input.includes('what are my spells') || input.includes('my spells') || input.includes('what spells') ||
+             input.includes('what does') || input.includes('how does') || input.includes('explain') ||
+             input.includes('magic') || input.includes('cast')) {
+        
+        // Check if asking about a specific ability
+        let specificAbility = null;
+        for (const abilityName in ABILITY_DESCRIPTIONS) {
+            if (input.includes(abilityName.toLowerCase())) {
+                specificAbility = abilityName;
+                break;
+            }
+        }
+        
+        if (specificAbility && ABILITY_DESCRIPTIONS[specificAbility]) {
+            // Explain a specific ability
+            response += `**${specificAbility}:**\n\n`;
+            response += `${ABILITY_DESCRIPTIONS[specificAbility]}\n\n`;
+            
+            // Check if the player has this ability
+            const hasAbility = (player.abilities && player.abilities.includes(specificAbility)) ||
+                             (charClass.abilities && charClass.abilities.includes(specificAbility));
+            
+            if (hasAbility) {
+                response += `✅ You have this ability! Use it by typing "use ${specificAbility}" during combat or exploration.\n\n`;
+            } else {
+                response += `❌ You don't currently have this ability. It may be available to other classes or at higher levels.`;
+            }
         } else {
-            response += `You'll learn new abilities as you level up! Keep adventuring to grow stronger.`;
+            // Show all abilities with descriptions
+            response += `As a **${charClass.name}**, here are your abilities and powers:\n\n`;
+            
+            if (player.abilities && player.abilities.length > 0) {
+                response += `**✨ Your Learned Abilities:**\n`;
+                player.abilities.forEach(ability => {
+                    const description = ABILITY_DESCRIPTIONS[ability];
+                    if (description) {
+                        response += `• **${ability}**: ${description}\n\n`;
+                    } else {
+                        response += `• **${ability}**: A powerful ability unique to your training.\n\n`;
+                    }
+                });
+            }
+            
+            // Add class-specific ability descriptions
+            if (charClass.abilities && charClass.abilities.length > 0) {
+                response += `**🎯 Class Features & Abilities:**\n`;
+                charClass.abilities.forEach(ability => {
+                    const description = ABILITY_DESCRIPTIONS[ability];
+                    if (description) {
+                        response += `• **${ability}**: ${description}\n\n`;
+                    } else {
+                        response += `• **${ability}**: A specialized technique of the ${charClass.name} class.\n\n`;
+                    }
+                });
+            }
+            
+            // Special explanation for spellcasters
+            if (charClass.name === 'Wizard' || charClass.name === 'Sorcerer' || charClass.name === 'Warlock' || 
+                charClass.name === 'Cleric' || charClass.name === 'Druid' || charClass.name === 'Bard' || 
+                charClass.name === 'Necromancer' || charClass.name === 'Elementalist') {
+                response += `**📜 As a spellcaster, remember:**\n`;
+                response += `• Your spells use Energy, so manage it wisely!\n`;
+                response += `• Offensive spells can damage single or multiple enemies\n`;
+                response += `• Utility spells help solve problems creatively\n`;
+                response += `• Support spells can buff allies or debuff enemies\n\n`;
+            }
+            
+            response += `**💡 How to use them:**\n`;
+            response += `• Type "use [ability name]" during combat or exploration\n`;
+            response += `• Describe the effect: "cast fireball at the goblins"\n`;
+            response += `• Ask me about specific abilities: "what does [ability name] do?"\n\n`;
+            
+            if ((!player.abilities || player.abilities.length === 0) && (!charClass.abilities || charClass.abilities.length === 0)) {
+                response += `You'll learn more powerful abilities as you level up! Keep adventuring to grow stronger.`;
+            }
         }
     }
     // Questions about the quest/story
@@ -1657,8 +2080,25 @@ function generateDungeonMasterResponse(question, player) {
         }
         else if (input.includes('level') || input.includes('experience') || input.includes('level up')) {
             response += `You are currently **Level ${player.level}**.\n\n`;
-            response += `Experience: ${player.experience}/${player.expToLevel} XP\n\n`;
-            response += `Defeat enemies, complete objectives, and make meaningful choices to gain experience and level up!`;
+            response += `📊 **Experience Progress:**\n`;
+            response += `• Current XP: ${player.experience}/${player.expToLevel}\n`;
+            const xpNeeded = player.expToLevel - player.experience;
+            response += `• XP needed for next level: ${xpNeeded}\n\n`;
+            
+            response += `🎯 **How to Gain XP:**\n`;
+            response += `• Defeat enemies in combat\n`;
+            response += `• Complete story objectives\n`;
+            response += `• Make meaningful story choices\n`;
+            response += `• Resolve conflicts creatively\n\n`;
+            
+            response += `⬆️ **When You Level Up:**\n`;
+            response += `• All stats increase (HP, Energy, Attack, Defense)\n`;
+            response += `• Your ${race.name} racial bonuses grow stronger (every 2 levels)\n`;
+            response += `• Your ${charClass.name} class abilities improve (every 2 levels)\n`;
+            response += `• Unlock new abilities (every 3 levels)\n`;
+            response += `• Reach level 5 and 10 for special class milestones!\n\n`;
+            
+            response += `💾 **Your progress is saved!** Use "save game" to keep your character, then "load game" to continue adventures with the same hero!`;
         }
         else if (input.includes('gold') || input.includes('money') || input.includes('currency')) {
             response += `You have **${player.gold} gold** in your pouch.\n\n`;
@@ -1722,31 +2162,64 @@ function generateDungeonMasterResponse(question, player) {
         }
         // Fallback: provide contextual general guidance
         else {
-            response += `That's an interesting question! Here's what I can tell you:\n\n`;
+            response += `Hmm, let me think about that, ${player.name}...\n\n`;
             
-            // Provide current context
-            if (gameState.inCombat && gameState.enemy) {
-                response += `**Current Situation:** You're in combat with a ${gameState.enemy.name}! Focus on attacking or defending.\n\n`;
-            } else if (scenarioKey) {
-                response += `**Current Adventure:** ${scenario.title}\n\n`;
-                response += `You're free to explore, search for clues, talk to NPCs, or continue your quest.\n\n`;
+            // Try to extract key concepts from the question
+            const keywords = input.split(' ').filter(w => w.length > 3);
+            let foundSomething = false;
+            
+            // Check if question relates to anything specific
+            for (const keyword of keywords) {
+                // Check abilities
+                if (player.abilities && player.abilities.some(a => a.toLowerCase().includes(keyword))) {
+                    const ability = player.abilities.find(a => a.toLowerCase().includes(keyword));
+                    response += `I see you're asking about **${ability}**. `;
+                    response += `This is one of your ${charClass.name} abilities. You can use it by typing "use ${ability}" when needed!\n\n`;
+                    foundSomething = true;
+                    break;
+                }
+                // Check inventory
+                if (player.inventory && player.inventory.some(i => i.toLowerCase().includes(keyword))) {
+                    const item = player.inventory.find(i => i.toLowerCase().includes(keyword));
+                    response += `Ah, you're asking about **${item}**! `;
+                    response += `This item is in your inventory. Check the Stats panel to see what it does, or try using it!\n\n`;
+                    foundSomething = true;
+                    break;
+                }
             }
             
-            response += `**Your Options:**\n`;
-            response += `• Type actions like "explore", "search", "talk", "attack"\n`;
-            response += `• Ask me specific questions about your quest, abilities, or game mechanics\n`;
-            response += `• Use the quick action buttons for common actions\n\n`;
-            response += `💡 *Try asking: "What should I do next?", "What are my abilities?", or describe what you want to do!*`;
+            if (!foundSomething) {
+                response += `That's an interesting question! Here's what I can tell you:\n\n`;
+                
+                // Provide current context
+                if (gameState.inCombat && gameState.enemy) {
+                    response += `**Current Situation:** You're in combat with a ${gameState.enemy.name}! Focus on attacking, defending, or using abilities.\n\n`;
+                } else if (scenarioKey) {
+                    response += `**Current Adventure:** ${scenario.title}\n\n`;
+                    response += `You're free to explore, search for clues, talk to NPCs, or continue your quest.\n\n`;
+                }
+                
+                response += `**As a ${race.name} ${charClass.name}, you can:**\n`;
+                response += `• Use your abilities and spells\n`;
+                response += `• Interact with your environment\n`;
+                response += `• Talk to NPCs and make choices\n`;
+                response += `• Explore to discover secrets and treasures\n\n`;
+            }
+            
+            response += `**💡 Need more help? Try asking:**\n`;
+            response += `• "What are my spells?" or "What abilities do I have?"\n`;
+            response += `• "What should I do?" or "Where am I?"\n`;
+            response += `• "How do I fight?" or "What's in my inventory?"\n`;
+            response += `• Or just describe what you want to do!\n\n`;
+            response += `I'm here to help guide your adventure! 🎭`;
         }
     }
     
     return response;
 }
-
 function generateResponse(action) {
     const input = action.toLowerCase();
     const player = gameState.player;
-
     let response = '';
     
     // ========== SIMPLE ACTIONS - NO DICE ROLLS NEEDED ==========
@@ -1816,7 +2289,6 @@ function generateResponse(action) {
             return `You prepare to use **${selectedAttack.name}**!\n\n${selectedAttack.description}\n\n🎲 **Roll the d20 below to see if you hit!**`;
         }
     }
-
     // --- NPC/Town Encounter Integration ---
     // If player is in a starting town, allow NPC interaction
     // BUT only for social/dialogue actions, not combat or other actions
@@ -1863,7 +2335,6 @@ function generateResponse(action) {
             return resp;
         }
     }
-
     // Branching: If player asks for help, story, or to join from any NPC met
     // BUT only for social actions
     if (isSocialAction && gameState.storyContext && gameState.storyContext.npcsMetList && gameState.storyContext.npcsMetList.length > 0) {
@@ -1893,7 +2364,6 @@ function generateResponse(action) {
             }
         }
     }
-
     // Route to appropriate handler based on action
     // Special handling for actions directed at NPCs
     const mentionsNPC = () => {
@@ -2022,26 +2492,25 @@ function generateResponse(action) {
     } else {
         response = handleGeneric(action);
     }
-
+    // Check if it's time to deliver a mysterious riddle
+    const riddle = checkAndDeliverRiddle();
+    if (riddle) {
+        response += `\n\n━━━━━━━━━━━━━━━━━━━━━\n\n${riddle}`;
+    }
     return response;
 }
-
 function handleCombat(action) {
     const player = gameState.player;
     const enemy = gameState.enemy;
-
     if (!gameState.inCombat || !enemy) {
         return `There's no enemy to fight! Perhaps you should explore more.`;
     }
-
     // Check if waiting for dice roll
     if (gameState.waitingForDiceRoll) {
         return `Please roll the dice below to resolve your attack!`;
     }
-
     let response = `**${player.name}** engages in fierce combat with the **${enemy.name}**!\n\n`;
     response += `The ${enemy.name} ${getEnemyDescription(enemy)}\n\n`;
-
     // Get all attack options
     const attackOptions = getAttackOptions(player, enemy);
     
@@ -2163,7 +2632,6 @@ function handleCombat(action) {
         const combatLine = enemy.dialog.combat[Math.floor(Math.random() * enemy.dialog.combat.length)];
         response += `\n💬 **${enemy.name}**: "${combatLine}"\n`;
     }
-
     if (enemy.hp <= 0) {
         // Enemy defeated - final words
         if (enemy.canSpeak && enemy.dialog && enemy.dialog.lowHealth) {
@@ -2225,12 +2693,10 @@ function handleCombat(action) {
         response += `\n💬 **${enemy.name}**: "${lowHealthLine}"\n`;
         enemy.hasSpokenLowHealth = true;
     }
-
     // Enemy attack
     const enemyDamage = Math.floor(Math.random() * enemy.attack) + 3;
     player.hp -= enemyDamage;
     response += `🔥 The ${enemy.name} retaliates, dealing **${enemyDamage} damage** to you!\n`;
-
     if (player.hp <= 0) {
         // Player defeated - enemy victory speech
         if (enemy.canSpeak && enemy.dialog && enemy.dialog.victory) {
@@ -2243,12 +2709,10 @@ function handleCombat(action) {
         updateStats();
         return response;
     }
-
     response += `\n**Your HP:** ${player.hp}/${player.maxHp}\n**Enemy HP:** ${enemy.hp}/${enemy.maxHp}`;
     updateStats();
     return response;
 }
-
 function handleMovement(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -2494,29 +2958,10 @@ function handleMovement(action) {
             const event = classEvents[Math.floor(Math.random() * classEvents.length)];
             response += event;
             
-            // Apply rewards based on class
-            if (charClass.name === 'Rogue') {
-                const gold = 40 + Math.floor(Math.random() * 60);
-                player.gold += gold;
-                response += `\n\n💰 +${gold} gold!`;
-            } else if (charClass.name === 'Wizard' || charClass.name === 'Sorcerer') {
-                player.inventory.push('Spell Fragment');
-                response += `\n\n📜 Spell Fragment added to inventory!`;
-            } else if (charClass.name === 'Cleric' || charClass.name === 'Paladin') {
-                const healed = player.heal(30);
-                response += `\n\n✨ Divine blessing: +${healed} HP!`;
-            } else if (charClass.name === 'Ranger' || charClass.name === 'Druid') {
-                player.inventory.push('Healing Herbs');
-                const healed = player.heal(20);
-                response += `\n\n🌿 +${healed} HP from medicinal herbs!`;
-            }
             updateStats();
             if (player.inventory) updateInventoryDisplay();
         } else {
-            response += `Your ${charClass.name} instincts serve you well. You gain valuable experience!`;
-            const exp = 15 + Math.floor(Math.random() * 20);
-            player.gainExperience(exp);
-            response += `\n\n⭐ +${exp} experience!`;
+            response += `Your ${charClass.name} instincts serve you well!`;
         }
         
     } else {
@@ -2560,7 +3005,6 @@ function handleMovement(action) {
     
     return response;
 }
-
 function handleSearch(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -2596,21 +3040,7 @@ function handleSearch(action) {
         ];
         const found = weapons[Math.floor(Math.random() * weapons.length)];
         response += `🔍 You discover **${found.item}**!\n\n`;
-        response += `✨ ${found.effect}!\n`;
-        player.inventory.push(found.item);
-        
-        // Apply bonus
-        if (found.effect.includes('Attack')) {
-            player.attack += parseInt(found.effect.match(/\d+/)[0]);
-        } else if (found.effect.includes('Defense')) {
-            player.defense += parseInt(found.effect.match(/\d+/)[0]);
-        } else if (found.effect.includes('HP')) {
-            player.maxHp += parseInt(found.effect.match(/\d+/)[0]);
-            player.hp = player.maxHp;
-        }
-        
-        updateInventoryDisplay();
-        updateStats();
+        response += `✨ This could be useful later!\n`;
         
     } else if (roll < 0.50) {
         // Find gold and supplies
@@ -2622,20 +3052,9 @@ function handleSearch(action) {
         ];
         
         const finding = findings[Math.floor(Math.random() * findings.length)];
-        const gold = finding.goldMin + Math.floor(Math.random() * (finding.goldMax - finding.goldMin));
         
         response += `🔍 You discover **${finding.item}**!\n\n`;
-        response += `💰 +${gold} gold!`;
-        
-        // Sometimes add potions
-        if (Math.random() > 0.5) {
-            player.inventory.push('Health Potion');
-            response += `\n💚 +1 Health Potion!`;
-            updateInventoryDisplay();
-        }
-        
-        player.gold += gold;
-        updateStats();
+        response += `It looks valuable, but you'll need to return to town to claim its worth.`;
         
     } else if (roll < 0.70) {
         // Find clues or information
@@ -2650,21 +3069,12 @@ function handleSearch(action) {
         response += `🔍 ${clues[Math.floor(Math.random() * clues.length)]}\n\n`;
         response += `Your ${charClass.name} knowledge helps you understand the implications...`;
         
-        // Small exp bonus
-        const exp = 20 + Math.floor(Math.random() * 30);
-        player.gainExperience(exp);
-        response += `\n\n⭐ +${exp} experience!`;
-        
     } else if (roll < 0.85) {
         // Trap or hazard
         response += `⚠️ You spot a trap just in time!\n\n`;
         
         if (charClass.name === 'Rogue') {
             response += `Your rogue training allows you to disarm it expertly.`;
-            const gold = 50 + Math.floor(Math.random() * 50);
-            player.gold += gold;
-            response += `\n\n💰 The trap was guarding treasure! +${gold} gold!`;
-            updateStats();
         } else {
             // Require manual dice roll for trap avoidance
             if (gameState.waitingForTrapRoll) {
@@ -2693,7 +3103,6 @@ function handleSearch(action) {
     
     return response;
 }
-
 function handleTalk(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -2796,20 +3205,13 @@ function handleTalk(action) {
         response += `They provide helpful advice about your journey.`;
     }
     
-    // Small reward for talking
-    if (Math.random() < 0.4) {
-        const reward = 25 + Math.floor(Math.random() * 25);
-        player.gold += reward;
-        response += `\n\n💰 They slip you ${reward} gold as a token of appreciation.`;
-        updateStats();
-    }
+    // No automatic rewards for conversation
     
     // Add continuation prompt
     response += `\n\n*Ask more questions, continue exploring, or part ways?*`;
     
     return response;
 }
-
 function handleRest(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -2855,7 +3257,6 @@ function handleRest(action) {
     updateStats();
     return response;
 }
-
 function handleAbility(action) {
     const player = gameState.player;
     const charClass = CLASSES[player.charClass];
@@ -3028,10 +3429,8 @@ function handleAbility(action) {
     updateStats();
     return response;
 }
-
 // ==================== CREATIVE ACTION RESPONSE SYSTEM ====================
 // This function actually responds to what the player tries to do, not just redirect to story events
-
 function generateCreativeActionResponse(action, player, charClass, race, scenarioKey) {
     const input = action.toLowerCase();
     let response = '';
@@ -3268,9 +3667,7 @@ function generateCreativeActionResponse(action, player, charClass, race, scenari
     
     return response;
 }
-
 // ==================== CREATIVE ACTION ROLL RESOLUTION ====================
-
 function resolveCreativeActionRoll(rollResult) {
     const player = gameState.player;
     const context = gameState.pendingActionContext || {};
@@ -3371,9 +3768,7 @@ function resolveCreativeActionRoll(rollResult) {
     addStory(response, 'narrator');
     updateQuickActions();
 }
-
 // ==================== DAMAGE ROLL RESOLUTION ====================
-
 function resolveDamageRoll(rollResult) {
     const player = gameState.player;
     const enemy = gameState.enemy;
@@ -3476,7 +3871,6 @@ function resolveDamageRoll(rollResult) {
     addStory(response, 'combat');
     updateQuickActions();
 }
-
 function handleGeneric(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -3676,7 +4070,6 @@ function handleGeneric(action) {
     
     return response;
 }
-
 function initiateCombat(location = null, specificEnemy = null) {
     const player = gameState.player;
     const scenario = gameState.scenario;
@@ -3783,12 +4176,10 @@ function initiateCombat(location = null, specificEnemy = null) {
     
     return response;
 }
-
 // Dice Roll Functionality
 function rollDice(sides) {
     return Math.floor(Math.random() * sides) + 1;
 }
-
 function handleDiceRoll(sides) {
     const btn = event.target ? event.target.closest('.dice-btn') : null;
     const diceIcon = btn ? btn.querySelector('.dice-icon') : null;
@@ -3849,7 +4240,6 @@ function handleDiceRoll(sides) {
         }
     }, interval);
 }
-
 function showDicePanel(instructionText, diceType = 20) {
     const dicePanel = document.getElementById('dice-panel');
     const instruction = document.getElementById('dice-instruction');
@@ -3883,14 +4273,12 @@ function showDicePanel(instructionText, diceType = 20) {
         gameState.allPendingTimeouts.push(timeoutId);
     }
 }
-
 function hideDicePanel() {
     const dicePanel = document.getElementById('dice-panel');
     if (dicePanel) {
         dicePanel.style.display = 'none';
     }
 }
-
 // Monster AI - choose what action to take
 function chooseMonsterAction(enemy, player) {
     const actions = [];
@@ -4016,7 +4404,6 @@ function chooseMonsterAction(enemy, player) {
     
     return actions[0];  // Fallback to first action
 }
-
 function resolveCombatWithRoll(rollResult) {
     const player = gameState.player;
     const enemy = gameState.enemy;
@@ -4297,7 +4684,6 @@ function resolveCombatWithRoll(rollResult) {
     // Check if player died from counterattack
     checkPlayerDeath();
 }
-
 function resolveTrapRoll(rollResult) {
     const player = gameState.player;
     
@@ -4347,7 +4733,6 @@ function resolveTrapRoll(rollResult) {
     gameState.pendingTrapDamage = null;
     addStory(response, 'narrator');
 }
-
 function handlePerceptionCheck(action) {
     const player = gameState.player;
     const race = RACES[player.race];
@@ -4384,7 +4769,6 @@ function handlePerceptionCheck(action) {
     
     return response;
 }
-
 function resolvePerceptionRoll(rollResult) {
     const player = gameState.player;
     const context = gameState.perceptionContext || {};
@@ -4445,15 +4829,8 @@ function resolvePerceptionRoll(rollResult) {
     
     if (rollResult === 20) {
         response += scenarioDetails.critical;
-        // Give bonus for critical success
-        const exp = 30;
-        player.gainExperience(exp);
-        response += `\n\n⭐ +${exp} XP for incredible perception!`;
     } else if (rollResult >= 15) {
         response += scenarioDetails.high;
-        const exp = 15;
-        player.gainExperience(exp);
-        response += `\n\n⭐ +${exp} XP for keen observation!`;
     } else if (rollResult >= 10) {
         response += scenarioDetails.medium;
     } else if (rollResult >= 5) {
@@ -4472,7 +4849,6 @@ function resolvePerceptionRoll(rollResult) {
     gameState.perceptionContext = null;
     addStory(response, 'narrator');
 }
-
 function rollMultipleDice(numDice, sides, modifier = 0) {
     let rolls = [];
     let total = 0;
@@ -4484,7 +4860,6 @@ function rollMultipleDice(numDice, sides, modifier = 0) {
     total += modifier;
     return { total, rolls };
 }
-
 function rollD20Check(modifier = 0, advantage = false, disadvantage = false) {
     if (advantage && disadvantage) {
         advantage = false;
@@ -4512,7 +4887,6 @@ function rollD20Check(modifier = 0, advantage = false, disadvantage = false) {
     
     return { total, naturalRoll, isCrit, isFumble, rollText };
 }
-
 function getDifficultyForLevel(level) {
     if (level <= 2) return 'easy';
     if (level <= 5) return Math.random() > 0.5 ? 'easy' : 'medium';
@@ -4520,7 +4894,6 @@ function getDifficultyForLevel(level) {
     if (level <= 12) return Math.random() > 0.7 ? 'hard' : 'medium';
     return Math.random() > 0.5 ? 'hard' : 'medium';
 }
-
 function getEnemyDescription(enemy) {
     const descriptions = [
         `snarls menacingly, ready to strike`,
@@ -4531,7 +4904,6 @@ function getEnemyDescription(enemy) {
     ];
     return descriptions[Math.floor(Math.random() * descriptions.length)];
 }
-
 function getDetailedAttackOptions(player, enemy) {
     const options = [];
     const charClass = CLASSES[player.charClass];
@@ -4564,7 +4936,6 @@ function getDetailedAttackOptions(player, enemy) {
     
     return options;
 }
-
 function getAttackOptions(player, enemy) {
     const options = [];
     const charClass = CLASSES[player.charClass];
@@ -4903,7 +5274,6 @@ function getAttackOptions(player, enemy) {
     
     return options;
 }
-
 // Example: Use Dice Roll in Gameplay
 function handleActionWithDice(action) {
     if (action === 'attack') {
@@ -4918,7 +5288,6 @@ function handleActionWithDice(action) {
     }
     return 'Action not recognized.';
 }
-
 // UI Functions
 function addStory(text, type = 'narrator') {
     const storyContent = gameState.cachedElements?.storyContent || document.getElementById('story-content');
@@ -5018,7 +5387,6 @@ function addStory(text, type = 'narrator') {
         gameState.storyHistory.shift();
     }
 }
-
 function typeText(element, text) {
     // For long text, display instantly to prevent lag (threshold lowered for even better performance)
     if (text.length > 150) {
@@ -5079,7 +5447,6 @@ function typeText(element, text) {
     
     addChar();
 }
-
 function updateStats() {
     const player = gameState.player;
     if (!player) return;
@@ -5116,15 +5483,21 @@ function updateStats() {
             cache.manaText.textContent = `${player.energy}/${player.maxEnergy}`;
         }
         
+        const expBar = cache.expBar || document.getElementById('exp-bar');
+        const expText = cache.expText || document.getElementById('exp-text');
+        if (expBar && expText) {
+            const expPercent = (player.experience / player.expToLevel) * 100;
+            expBar.style.width = `${expPercent}%`;
+            expText.textContent = `${player.experience}/${player.expToLevel}`;
+        }
+        
         if (cache.attackStat) cache.attackStat.textContent = player.attack;
         if (cache.defenseStat) cache.defenseStat.textContent = player.defense;
         if (cache.goldStat) cache.goldStat.textContent = player.gold;
-        if (cache.expStat) cache.expStat.textContent = `${player.experience}/${player.expToLevel}`;
         
         gameState.pendingStatsUpdate = null;
     });
 }
-
 // Loot Tables - Items drop based on enemy difficulty
 const LOOT_TABLES = {
     easy: {
@@ -5209,7 +5582,6 @@ const LOOT_TABLES = {
         ]
     }
 };
-
 function rollLoot(difficulty) {
     if (!difficulty || !LOOT_TABLES[difficulty]) {
         difficulty = 'easy';
@@ -5252,7 +5624,6 @@ function rollLoot(difficulty) {
     
     return rarityTable[0];
 }
-
 function applyItemBonus(player, item) {
     if (!item.bonus) return;
     
@@ -5282,7 +5653,6 @@ function applyItemBonus(player, item) {
     
     return bonusText.trim();
 }
-
 function getRarityColor(rarity) {
     const colors = {
         common: '#aaaaaa',
@@ -5293,7 +5663,6 @@ function getRarityColor(rarity) {
     };
     return colors[rarity] || '#aaaaaa';
 }
-
 function getRarityEmoji(rarity) {
     const emojis = {
         common: '⚪',
@@ -5304,7 +5673,6 @@ function getRarityEmoji(rarity) {
     };
     return emojis[rarity] || '⚪';
 }
-
 // Item database with descriptions and effects
 const ITEM_INFO = {
     'Health Potion': { icon: '💚', effect: 'Restores 50 HP', use: true, healing: 50 },
@@ -5370,7 +5738,6 @@ const ITEM_INFO = {
     'Aegis of Immortality': { icon: '🛡️', effect: '+10 Defense, +6 AC, +50 HP', use: false },
     'Staff of the Magi': { icon: '🪄', effect: '+10 Attack, +100 Energy', use: false }
 };
-
 function getItemInfo(itemName) {
     // Check exact match first
     if (ITEM_INFO[itemName]) return ITEM_INFO[itemName];
@@ -5385,7 +5752,6 @@ function getItemInfo(itemName) {
     // Default for unknown items
     return { icon: '📦', effect: 'Special Item', use: false };
 }
-
 function updateInventoryDisplay() {
     const list = document.getElementById('inventory-quick-list');
     if (!list || !gameState.player) return;
@@ -5443,7 +5809,6 @@ function updateInventoryDisplay() {
         list.appendChild(div);
     });
 }
-
 function updateAbilitiesPanel() {
     const abilitiesPanel = document.getElementById('abilities-panel');
     const abilityGrid = document.getElementById('ability-grid');
@@ -5549,7 +5914,6 @@ function updateAbilitiesPanel() {
     
     abilityGrid.appendChild(descriptionDiv);
 }
-
 function updateQuickActions() {
     const quickActions = document.getElementById('quick-actions');
     if (!quickActions) return;
@@ -5636,12 +6000,10 @@ function updateQuickActions() {
         quickActions.appendChild(btn);
     });
 }
-
 function showScreen(screenId) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(screenId).classList.add('active');
 }
-
 function checkPlayerDeath() {
     const player = gameState.player;
     if (!player) return;
@@ -5673,7 +6035,6 @@ function checkPlayerDeath() {
     }
     return false;
 }
-
 function gameOver() {
     // Clean up game state
     cleanupGameState();
@@ -5690,92 +6051,49 @@ function gameOver() {
     // Scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
 // Game Actions
 // Game State
 let selectedRace = null;
 let selectedClass = null;
 let characterName = '';
-
 // Initialize Character Creation
 function initializeCharacterCreation() {
-    console.log('🎮 Initializing character creation...');
-    console.log('RACES available:', typeof RACES, RACES ? Object.keys(RACES).length : 'undefined');
-    console.log('CLASSES available:', typeof CLASSES, CLASSES ? Object.keys(CLASSES).length : 'undefined');
+    console.log('🎮 Character creation already initialized via HTML - skipping JavaScript population');
+    console.log('✅ Race and class cards are hardcoded in HTML');
+    
+    // No need to populate - cards are already in HTML
+    // Event delegation handles the clicks
     
     const raceSelection = document.getElementById('race-selection');
     const classSelection = document.getElementById('class-selection');
     
-    console.log('Race selection element:', raceSelection);
-    console.log('Class selection element:', classSelection);
-    
-    if (!raceSelection || !classSelection) {
-        console.error('❌ Race or class selection elements not found!');
-        return;
+    if (raceSelection && classSelection) {
+        console.log('✅ Race cards:', raceSelection.children.length);
+        console.log('✅ Class cards:', classSelection.children.length);
     }
-    
-    // Populate races
-    console.log('📜 Populating races...');
-    Object.entries(RACES).forEach(([key, race]) => {
-        const card = document.createElement('div');
-        card.className = 'race-card';
-        card.dataset.race = key;
-        card.innerHTML = `
-            <h4>${race.name}</h4>
-            <p class="race-desc">${race.description}</p>
-            <div class="race-traits">
-                <h5>Racial Traits:</h5>
-                <div class="trait-list">
-                    ${race.traits.map(t => `<span class="trait-badge">${t}</span>`).join('')}
-                </div>
-            </div>
-        `;
-        card.onclick = () => selectRace(key);
-        raceSelection.appendChild(card);
-    });
-    console.log('✅ Races populated:', Object.keys(RACES).length, 'races');
-    
-    // Populate classes
-    console.log('⚔️ Populating classes...');
-    Object.entries(CLASSES).forEach(([key, charClass]) => {
-        const card = document.createElement('div');
-        card.className = 'class-card';
-        card.dataset.class = key;
-        card.innerHTML = `
-            <h4>${charClass.name}</h4>
-            <p class="class-desc">${charClass.description}</p>
-            <div class="class-features">
-                <h5>Class Features:</h5>
-                <div class="feature-list">
-                    ${charClass.features.map(f => `<span class="feature-badge">${f}</span>`).join('')}
-                </div>
-            </div>
-        `;
-        card.onclick = () => selectClass(key);
-        classSelection.appendChild(card);
-    });
-    console.log('✅ Classes populated:', Object.keys(CLASSES).length, 'classes');
-    console.log('🎉 Character creation initialization complete!');
 }
-
 function selectRace(raceKey) {
     selectedRace = raceKey;
     document.querySelectorAll('.race-card').forEach(card => {
         card.classList.remove('selected');
     });
-    document.querySelector(`[data-race="${raceKey}"]`).classList.add('selected');
+    const selectedCard = document.querySelector(`[data-race="${raceKey}"]`);
+    if (selectedCard) {
+        selectedCard.classList.add('selected');
+    }
     updateCharacterPreview();
 }
-
 function selectClass(classKey) {
     selectedClass = classKey;
     document.querySelectorAll('.class-card').forEach(card => {
         card.classList.remove('selected');
     });
-    document.querySelector(`[data-class="${classKey}"]`).classList.add('selected');
+    const selectedCard = document.querySelector(`[data-class="${classKey}"]`);
+    if (selectedCard) {
+        selectedCard.classList.add('selected');
+    }
     updateCharacterPreview();
 }
-
 function updateCharacterPreview() {
     const nameInput = document.getElementById('character-name-input');
     if (!nameInput) return;
@@ -5796,99 +6114,131 @@ function updateCharacterPreview() {
         let defense = 5 + (charClass.stats.defense || 0) + (race.abilityBonuses.constitution || 0);
         let energy = 100 + (charClass.stats.energy || 0) + (race.abilityBonuses.intelligence || 0) * 10;
         
+        // Calculate ability scores and modifiers (D&D style)
+        const str = 10 + (race.abilityBonuses.strength || 0);
+        const dex = 10 + (race.abilityBonuses.dexterity || 0);
+        const con = 10 + (race.abilityBonuses.constitution || 0);
+        const int = 10 + (race.abilityBonuses.intelligence || 0);
+        const wis = 10 + (race.abilityBonuses.wisdom || 0);
+        const cha = 10 + (race.abilityBonuses.charisma || 0);
+        
+        const getMod = (score) => {
+            const mod = Math.floor((score - 10) / 2);
+            return mod >= 0 ? `+${mod}` : `${mod}`;
+        };
+        
         content.innerHTML = `
-            <div class="char-sheet-section">
-                <h4>Character Information</h4>
-                <div class="char-sheet-grid">
-                    <div class="char-stat-item">
-                        <div class="stat-label">Name</div>
-                        <div class="stat-value">${characterName}</div>
+            <div style="background: #f5f5dc; border: 3px solid #8b4513; border-radius: 10px; padding: 20px; font-family: 'Crimson Text', serif; color: #2c2416; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
+                
+                <!-- Character Header -->
+                <div style="text-align: center; border-bottom: 2px solid #8b4513; padding-bottom: 15px; margin-bottom: 20px;">
+                    <div style="font-family: 'Cinzel', serif; font-size: 1.8em; font-weight: bold; color: #8b4513; margin-bottom: 5px;">
+                        ${characterName}
                     </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Race</div>
-                        <div class="stat-value">${race.name}</div>
-                    </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Class</div>
-                        <div class="stat-value">${charClass.name}</div>
-                    </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Level</div>
-                        <div class="stat-value">1</div>
+                    <div style="display: flex; justify-content: center; gap: 20px; font-size: 0.95em; color: #5d4e37;">
+                        <span><strong>Race:</strong> ${race.name}</span>
+                        <span><strong>Class:</strong> ${charClass.name}</span>
+                        <span><strong>Level:</strong> 1</span>
                     </div>
                 </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Combat Statistics</h4>
-                <div class="char-sheet-grid">
-                    <div class="char-stat-item">
-                        <div class="stat-label">Hit Points</div>
-                        <div class="stat-value">${hp}</div>
+                
+                <!-- Main Content Grid -->
+                <div style="display: grid; grid-template-columns: 120px 1fr; gap: 20px;">
+                    
+                    <!-- Left Column - Ability Scores -->
+                    <div>
+                        <div style="text-align: center; font-weight: bold; color: #8b4513; margin-bottom: 10px; font-size: 0.9em;">ABILITIES</div>
+                        ${[
+                            {name: 'STR', score: str, desc: 'Strength'},
+                            {name: 'DEX', score: dex, desc: 'Dexterity'},
+                            {name: 'CON', score: con, desc: 'Constitution'},
+                            {name: 'INT', score: int, desc: 'Intelligence'},
+                            {name: 'WIS', score: wis, desc: 'Wisdom'},
+                            {name: 'CHA', score: cha, desc: 'Charisma'}
+                        ].map(ability => `
+                            <div style="background: white; border: 2px solid #8b4513; border-radius: 8px; padding: 8px; margin-bottom: 8px; text-align: center;">
+                                <div style="font-weight: bold; color: #8b4513; font-size: 0.8em;">${ability.name}</div>
+                                <div style="font-size: 1.4em; font-weight: bold; color: #2c2416; margin: 5px 0;">${ability.score}</div>
+                                <div style="background: #8b4513; color: white; padding: 3px; border-radius: 4px; font-size: 0.9em; font-weight: bold;">
+                                    ${getMod(ability.score)}
+                                </div>
+                            </div>
+                        `).join('')}
                     </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Energy</div>
-                        <div class="stat-value">${energy}</div>
+                    
+                    <!-- Right Column - Character Details -->
+                    <div>
+                        
+                        <!-- Combat Stats Bar -->
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px;">
+                            <div style="background: white; border: 2px solid #c41e3a; border-radius: 8px; padding: 10px; text-align: center;">
+                                <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">HIT POINTS</div>
+                                <div style="font-size: 1.5em; font-weight: bold; color: #c41e3a;">${hp}</div>
+                            </div>
+                            <div style="background: white; border: 2px solid #2e7d32; border-radius: 8px; padding: 10px; text-align: center;">
+                                <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">ARMOR CLASS</div>
+                                <div style="font-size: 1.5em; font-weight: bold; color: #2e7d32;">${10 + defense}</div>
+                            </div>
+                            <div style="background: white; border: 2px solid #1565c0; border-radius: 8px; padding: 10px; text-align: center;">
+                                <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">ENERGY</div>
+                                <div style="font-size: 1.5em; font-weight: bold; color: #1565c0;">${energy}</div>
+                            </div>
+                            <div style="background: white; border: 2px solid #f57c00; border-radius: 8px; padding: 10px; text-align: center;">
+                                <div style="font-size: 0.75em; color: #666; margin-bottom: 3px;">SPEED</div>
+                                <div style="font-size: 1.5em; font-weight: bold; color: #f57c00;">${race.speed} ft</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Proficiency & Gold -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                            <div style="background: white; border: 2px solid #8b4513; border-radius: 8px; padding: 10px;">
+                                <div style="font-size: 0.75em; color: #666; margin-bottom: 5px;">PROFICIENCY BONUS</div>
+                                <div style="font-size: 1.3em; font-weight: bold; color: #2c2416;">+2</div>
+                            </div>
+                            <div style="background: white; border: 2px solid #ffd700; border-radius: 8px; padding: 10px;">
+                                <div style="font-size: 0.75em; color: #666; margin-bottom: 5px;">GOLD PIECES</div>
+                                <div style="font-size: 1.3em; font-weight: bold; color: #d4af37;">${charClass.startingGold} gp</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Features & Traits -->
+                        <div style="background: white; border: 2px solid #8b4513; border-radius: 8px; padding: 12px; margin-bottom: 10px;">
+                            <div style="font-weight: bold; color: #8b4513; margin-bottom: 8px; border-bottom: 1px solid #d4a574; padding-bottom: 5px;">
+                                ⚔️ PROFICIENCIES
+                            </div>
+                            <div style="font-size: 0.9em; color: #5d4e37; line-height: 1.4;">
+                                ${charClass.proficiencies.slice(0, 3).map(p => `• ${p}`).join('<br>')}
+                            </div>
+                        </div>
+                        
+                        <div style="background: white; border: 2px solid #8b4513; border-radius: 8px; padding: 12px; margin-bottom: 10px;">
+                            <div style="font-weight: bold; color: #8b4513; margin-bottom: 8px; border-bottom: 1px solid #d4a574; padding-bottom: 5px;">
+                                ✨ RACIAL TRAITS
+                            </div>
+                            <div style="font-size: 0.9em; color: #5d4e37; line-height: 1.4;">
+                                ${race.traits.slice(0, 3).map(t => `• ${t}`).join('<br>')}
+                            </div>
+                        </div>
+                        
+                        <div style="background: white; border: 2px solid #8b4513; border-radius: 8px; padding: 12px;">
+                            <div style="font-weight: bold; color: #8b4513; margin-bottom: 8px; border-bottom: 1px solid #d4a574; padding-bottom: 5px;">
+                                🎯 CLASS FEATURES
+                            </div>
+                            <div style="font-size: 0.9em; color: #5d4e37; line-height: 1.4;">
+                                ${charClass.abilities.slice(0, 4).map(a => `• ${a}`).join('<br>')}
+                            </div>
+                        </div>
+                        
                     </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Attack</div>
-                        <div class="stat-value">+${attack}</div>
-                    </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Defense</div>
-                        <div class="stat-value">${defense}</div>
-                    </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Gold</div>
-                        <div class="stat-value">${charClass.startingGold}</div>
-                    </div>
-                    <div class="char-stat-item">
-                        <div class="stat-label">Speed</div>
-                        <div class="stat-value">${race.speed} ft</div>
-                    </div>
+                    
                 </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Racial Traits</h4>
-                <div class="char-list-items">
-                    ${race.traits.map(t => `<span class="char-list-item">✨ ${t}</span>`).join('')}
+                
+                <!-- Bottom Banner -->
+                <div style="margin-top: 15px; padding: 10px; background: linear-gradient(135deg, #8b4513, #a0522d); border-radius: 8px; text-align: center; border: 2px solid #654321;">
+                    <div style="color: white; font-weight: bold; font-size: 1.05em;">📜 Character Ready for Adventure 📜</div>
+                    <div style="color: #f5deb3; font-size: 0.85em; margin-top: 3px;">Select your quest below to begin your journey</div>
                 </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Class Features</h4>
-                <div class="char-list-items">
-                    ${charClass.features.map(f => `<span class="char-list-item">⚡ ${f}</span>`).join('')}
-                </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Starting Abilities</h4>
-                <div class="char-list-items">
-                    ${charClass.abilities.map(a => `<span class="char-list-item">🎯 ${a}</span>`).join('')}
-                </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Starting Equipment</h4>
-                <div class="char-list-items">
-                    ${charClass.startingEquipment.map(e => `<span class="char-list-item">🎒 ${e}</span>`).join('')}
-                </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Languages</h4>
-                <div class="char-list-items">
-                    ${race.languages.map(l => `<span class="char-list-item">💬 ${l}</span>`).join('')}
-                </div>
-            </div>
-            
-            <div class="char-sheet-section">
-                <h4>Proficiencies</h4>
-                <div class="char-list-items">
-                    ${charClass.proficiencies.map(p => `<span class="char-list-item">📖 ${p}</span>`).join('')}
-                </div>
+                
             </div>
         `;
         
@@ -5930,7 +6280,6 @@ function updateCharacterPreview() {
         }
     }
 }
-
 function proceedToScenarios() {
     if (!selectedRace || !selectedClass) {
         alert('Please select both a race and a class!');
@@ -5943,7 +6292,6 @@ function proceedToScenarios() {
     // Scroll to adventure section
     document.getElementById('adventure-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-
 function showScreen(screenId) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     const targetScreen = document.getElementById(screenId);
@@ -5955,7 +6303,6 @@ function showScreen(screenId) {
         console.error(`Screen ${screenId} not found!`);
     }
 }
-
 function startGame(scenarioKey) {
     if (!selectedRace || !selectedClass) {
         alert('Please create your character first! Select a race and class above.');
@@ -6035,6 +6382,32 @@ function startGame(scenarioKey) {
     }, 800);
     gameState.allPendingTimeouts.push(timeoutId2);
     
+    // Add helpful progression tutorial
+    const timeoutIdTutorial = setTimeout(() => {
+        let tutorial = `\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+        tutorial += `📚 **CHARACTER PROGRESSION GUIDE**\n`;
+        tutorial += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+        tutorial += `⭐ **Leveling System:**\n`;
+        tutorial += `• You need ${player.expToLevel} XP to reach Level 2\n`;
+        tutorial += `• Gain XP by defeating enemies and completing objectives\n`;
+        tutorial += `• Each level increases your stats and unlocks new powers\n`;
+        tutorial += `• Watch the XP bar in your stats panel fill up!\n\n`;
+        tutorial += `🎁 **Level-Up Rewards:**\n`;
+        tutorial += `• Base stats increase: HP, Energy, Attack, Defense\n`;
+        tutorial += `• Racial bonuses (every 2 levels) - your ${raceData.name} heritage grows stronger\n`;
+        tutorial += `• Class bonuses (every 2 levels) - master your ${classData.name} abilities\n`;
+        tutorial += `• New abilities (every 3 levels) - unlock powerful techniques\n`;
+        tutorial += `• Special milestones at levels 5 and 10!\n\n`;
+        tutorial += `💾 **Character Saves:**\n`;
+        tutorial += `• Type "save game" to save your progress\n`;
+        tutorial += `• Your character, level, items, and gold are all saved\n`;
+        tutorial += `• Load your character for new adventures with "load game"\n`;
+        tutorial += `• Continue your hero's journey across multiple stories!\n\n`;
+        tutorial += `💡 Type "help" anytime for assistance or ask "what's my level?" for progress!\n`;
+        addStory(tutorial, 'system');
+    }, 2000);
+    gameState.allPendingTimeouts.push(timeoutIdTutorial);
+    
     // Main scenario intro
     const timeoutId3 = setTimeout(() => {
         addStory(scenario.intro, 'narrator');
@@ -6112,7 +6485,6 @@ function startGame(scenarioKey) {
     }, startingTown ? 5500 : 2500);
     gameState.allPendingTimeouts.push(timeoutId5);
 }
-
 // Function to encounter an NPC
 function encounterNPC(npcKey) {
     const npc = NPCS_DATABASE[npcKey];
@@ -6137,7 +6509,6 @@ function encounterNPC(npcKey) {
     
     return response;
 }
-
 // Function to get NPC help/information
 function getNPCHelp(npcKey) {
     const npc = NPCS_DATABASE[npcKey];
@@ -6158,9 +6529,7 @@ function getNPCHelp(npcKey) {
     
     return response;
 }
-
 // ==================== SAVE/LOAD GAME SYSTEM ====================
-
 function saveGame() {
     if (!gameState.player || !gameState.scenario) {
         alert('No active game to save!');
@@ -6183,9 +6552,13 @@ function saveGame() {
             gold: gameState.player.gold,
             experience: gameState.player.experience,
             expToLevel: gameState.player.expToLevel,
-            inventory: gameState.player.inventory,
-            abilities: gameState.player.abilities,
-            statusEffects: gameState.player.statusEffects,
+            inventory: gameState.player.inventory || [],
+            abilities: gameState.player.abilities || [],
+            skills: gameState.player.skills || [],
+            traits: gameState.player.traits || [],
+            racialTraits: gameState.player.racialTraits || [],
+            classFeatures: gameState.player.classFeatures || [],
+            statusEffects: gameState.player.statusEffects || [],
             weapon: gameState.player.weapon,
             armor: gameState.player.armor
         },
@@ -6218,7 +6591,6 @@ function saveGame() {
     // Show notification
     showSaveNotification('Game saved successfully! 💾');
 }
-
 function loadGame(saveId) {
     const savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
     const saveData = savedGames.find(save => save.saveId === saveId);
@@ -6232,6 +6604,15 @@ function loadGame(saveId) {
     const playerData = saveData.player;
     gameState.player = new Character(playerData.name, playerData.race, playerData.charClass);
     Object.assign(gameState.player, playerData);
+    
+    // Ensure arrays exist (for backwards compatibility with old saves)
+    gameState.player.inventory = gameState.player.inventory || [];
+    gameState.player.abilities = gameState.player.abilities || [];
+    gameState.player.skills = gameState.player.skills || [];
+    gameState.player.traits = gameState.player.traits || [];
+    gameState.player.racialTraits = gameState.player.racialTraits || [];
+    gameState.player.classFeatures = gameState.player.classFeatures || [];
+    gameState.player.statusEffects = gameState.player.statusEffects || [];
     
     // Restore scenario
     gameState.scenario = SCENARIOS[saveData.scenario];
@@ -6273,7 +6654,6 @@ function loadGame(saveId) {
     // Show load notification
     showSaveNotification('Game loaded successfully! 🎮');
 }
-
 function loadSavedGamesList() {
     const savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
     
@@ -6356,7 +6736,6 @@ function loadSavedGamesList() {
         });
     });
 }
-
 function deleteSavedGame(saveId) {
     let savedGames = JSON.parse(localStorage.getItem('dnd_saved_games') || '[]');
     savedGames = savedGames.filter(save => save.saveId !== saveId);
@@ -6367,7 +6746,6 @@ function deleteSavedGame(saveId) {
     
     showSaveNotification('Save deleted! 🗑️');
 }
-
 function showSaveNotification(message) {
     // Remove any existing notifications
     const existingNotification = document.querySelector('.save-notification');
@@ -6387,9 +6765,7 @@ function showSaveNotification(message) {
     gameState.allPendingTimeouts = gameState.allPendingTimeouts || [];
     gameState.allPendingTimeouts.push(timeoutId);
 }
-
 let isProcessingAction = false;
-
 function submitAction() {
     const input = gameState.cachedElements?.playerInput || document.getElementById('player-input');
     const action = input.value.trim();
@@ -6419,9 +6795,10 @@ function submitAction() {
         gameState.allPendingTimeouts.push(timeoutId);
     });
 }
-
 // Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
+    console.log('🎮 Game initialized');
+    
     // Cache frequently accessed DOM elements
     gameState.cachedElements = {
         storyContent: document.getElementById('story-content'),
@@ -6437,6 +6814,28 @@ document.addEventListener('DOMContentLoaded', () => {
         goldStat: document.getElementById('gold-stat'),
         expStat: document.getElementById('exp-stat')
     };
+    
+    // Add event delegation for race and class selection
+    const raceSelection = document.getElementById('race-selection');
+    const classSelection = document.getElementById('class-selection');
+    
+    if (raceSelection) {
+        raceSelection.addEventListener('click', (e) => {
+            const card = e.target.closest('.race-card');
+            if (card && card.dataset.race) {
+                selectRace(card.dataset.race);
+            }
+        });
+    }
+    
+    if (classSelection) {
+        classSelection.addEventListener('click', (e) => {
+            const card = e.target.closest('.class-card');
+            if (card && card.dataset.class) {
+                selectClass(card.dataset.class);
+            }
+        });
+    }
     
     // Load saved games on page load
     loadSavedGamesList();
@@ -6518,7 +6917,6 @@ document.addEventListener('DOMContentLoaded', () => {
         saveGameBtn.addEventListener('click', saveGame);
     }
 });
-
 // Clean up on page unload to prevent memory leaks
 window.addEventListener('beforeunload', () => {
     cleanupGameState();

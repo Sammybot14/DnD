@@ -18,6 +18,15 @@ CORS(app)
 def index():
     return app.send_static_file('index.html')
 
+@app.route('/favicon.svg')
+def favicon():
+    return app.send_static_file('favicon.svg')
+
+@app.route('/favicon.ico')
+def favicon_ico():
+    # Redirect to SVG version
+    return app.send_static_file('favicon.svg')
+
 # Initialize AI client (supports Claude API)
 # Set ANTHROPIC_API_KEY environment variable
 client = None
